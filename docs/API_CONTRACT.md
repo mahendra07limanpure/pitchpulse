@@ -1,4 +1,4 @@
-# Krikbuzz Live - API Contract
+# PitchPulse - API Contract
 
 ## 1. Contract Rules
 
@@ -11,6 +11,10 @@ they do not break compatibility.
 Where the official problem statement does not define
 a response schema or status code, this document
 provides proposed implementation conventions.
+
+The [matrix](REQUIREMENTS_MATRIX.md) identifies official obligations.
+Sections 2–16 retain the project contract. Section 17 explains compatible
+PitchPulse additions. Existing clients need no new request fields.
 
 ## 2. Authentication
 
@@ -59,7 +63,7 @@ Required response structure:
       }
     }
 
-Proposed success status: 201.
+PitchPulse success status: 201.
 
 ## 5. Login
 
@@ -84,7 +88,24 @@ Required response structure:
       }
     }
 
-Proposed success status: 200.
+PitchPulse success status: 200.
+
+### Implemented PitchPulse authentication conventions
+
+Email is trimmed and lowercased. Passwords are 8–128 UTF-16 code units,
+never truncated. Names are trimmed and 1–80 characters. Extra role
+fields are ignored. Signup returns 409 on normalized email conflicts.
+Invalid fields return 400, oversized bodies 413, and invalid login
+credentials the same 401 for unknown accounts and incorrect passwords.
+Limits use Redis fixed windows per direct peer for each route (default
+10 signup and 20 login requests per minute). Exceeding a limit returns
+429 with Retry-After. Limiter outages return 503.
+
+GET /api/auth/me is a PitchPulse extension. Supply Authorization: Bearer
+<token> and receive 200 with `{"user":{"id":"…","name":"…","email":"…","role":"FAN"}}`
+or 401 for missing, invalid or expired credentials. Protected role checks
+return 403 for insufficient privileges. Next browser routes under /session
+keep JWTs out of page JavaScript. Direct mandatory responses retain token.
 
 ## 6. Get Matches
 
@@ -127,7 +148,7 @@ Required response structure:
           "seq": 121,
           "matchId": "demo",
           "innings": 1,
-          "over": 9,
+          "over": 10,
           "ballNumber": 1,
           "runs": 4,
           "isWicket": false
@@ -364,3 +385,33 @@ Tests must verify:
 - Prediction locking.
 - Duplicate prediction rejection.
 - Chat moderation HTTP 422.
+
+## 17. PitchPulse conventions and extensions
+
+- Generated match snapshots include `simulated: true`, `matchCycle`,
+  `inningsId`, `lastSequence` and score including run rate. Read these
+  together. Render “Simulated” even when status is LIVE. Connect with
+  since equal to that snapshot's lastSequence. Section 6 is abbreviated.
+- REST and socket balls share delivery identity (matchId, seq). The
+  proposed over is one-based. After nine complete overs the next legal
+  delivery is over 10, ball 1, displayed as 9.1. Illegal deliveries can
+  repeat a ball number. Runs include extras. Include post-ball score,
+  legality and innings identity for replay. Only ball events advance since.
+- Replay all committed seq > since through the captured watermark in
+  ascending order. Batch reads internally without truncating results.
+  Resume from the last contiguous applied sequence after a disconnect.
+- Predictions keep {innings, over, bucket}. Resolve the next eligible
+  one-based over under lock. An optional matchCycle can identify stale
+  requests (proposed 409). Without it identical old and current requests
+  cannot be distinguished. The first wide or no-ball also closes entry.
+  Score all extras. Proposed policy for an unfinished final over is VOID
+  with no points. Keep history and default the leaderboard to this cycle.
+- Commentary updates carry ballSeq and text. Proposed source values
+  are AI and FALLBACK. Generation status is PENDING, PROCESSING,
+  GENERATED or FAILED. Refresh recent entries after reconnect for late
+  updates. A fallback does not satisfy the AI requirement.
+- Apply the chat limit per authenticated user in a rolling window.
+  Proposed moderation outage response is 503 without saving or sending.
+- Admin simulation respects the same due time as automatic generation.
+  Proposed early request response is 409 without advancing the sequence.
+  Confirm this convention before implementing the endpoint.

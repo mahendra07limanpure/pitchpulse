@@ -1,0 +1,7 @@
+*.md
+package-lock.json
+**/next-env.d.ts
+**/.next
+**/dist
+.tools
+test-results

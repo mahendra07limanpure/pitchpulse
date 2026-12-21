@@ -2,7 +2,11 @@
 
 ## 1. Project Identity
 
-Project Name: Krikbuzz Live
+Project Name: PitchPulse
+
+Repository: pitchpulse
+
+Official hackathon problem: Krikbuzz Live
 
 Tagline: Every Ball. Every Fan. Every Second.
 
@@ -18,9 +22,10 @@ evaluation score.
 Before implementing any feature, read:
 
 - docs/PROBLEM_STATEMENT.md
-- docs/ARCHITECTURE.md
+- ARCHITECTURE.md (authoritative)
 - docs/API_CONTRACT.md
 - docs/ROADMAP.md
+- docs/REQUIREMENTS_MATRIX.md
 
 If instructions conflict, prioritize the official
 problem statement and mandatory API contract.
@@ -55,7 +60,7 @@ Do not silently change the required API contract.
 
 ### AI
 - Provider-independent LLM abstraction
-- Gemini or Groq
+- One provider initially, selected after checking quotas
 - Grounded match Q&A
 - Asynchronous commentary
 - AI chat moderation
@@ -171,6 +176,30 @@ Do not rewrite unrelated working code.
 - Return HTTP 422 for abusive messages.
 - Prevent XSS.
 - Keep messages isolated by match.
+
+### Approved PitchPulse engineering decisions
+
+These are internal rules. Keep the official requirements and proposed
+API extensions distinct. Follow docs/ARCHITECTURE.md for failure handling.
+
+- Retain the modular monolith. Use Zod for configuration and input,
+  Helmet for HTTP headers, Pino with redaction and ioredis for Redis.
+- Prefer Argon2id. Use bcrypt if native deployment compatibility requires
+  it. Provision admins only through a controlled server-side process.
+- Label generated matches as simulated. Support seeded test runs.
+- Serialize automatic and admin delivery through the same transaction
+  lock and persisted nextDeliveryAt. Budget drift below the three-second limit.
+- Atomically write delivery, score snapshot, match cursor and outbox.
+  Deduplicate at-least-once publications and recover gaps from PostgreSQL.
+- Return lastSequence with the matching REST snapshot. Bound socket buffers.
+- Scope predictions to cycle-specific innings. Lock on the first delivery,
+  even an illegal ball. Include extras and preserve historical scores.
+- Apply the chat limit atomically in Redis over a rolling ten seconds.
+- Use bounded AI micro-batches and validated per-sequence results.
+  Verify provider quota before continuous production generation.
+- Start meaningful tests in Phase 0. Test failures, retries, concurrency
+  and reconnects. Integrate UI and verify deployments incrementally.
+- Record evidence in the requirements matrix before marking items verified.
 
 ## 7. Frontend Standards
 

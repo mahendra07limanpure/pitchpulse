@@ -1,0 +1,136 @@
+@import "tailwindcss";
+body {
+  background:
+    radial-gradient(ellipse at 85% 15%, #143630, transparent 56%), #081516;
+  color: #f3fbf6;
+  font-family: Arial, sans-serif;
+}
+::selection {
+  background: #bafb56;
+  color: #071514;
+}
+
+button,
+a {
+  cursor: pointer;
+}
+:focus-visible {
+  outline: 3px solid #bafb56;
+  outline-offset: 4px;
+}
+.auth-screen {
+  --accent: #bafb56;
+  display: grid;
+  place-items: center;
+  min-height: 100svh;
+  background:
+    radial-gradient(ellipse at 15% 40%, #123239, transparent 55%), #060f20;
+  padding: 32px 20px;
+}
+.auth-wrap {
+  display: grid;
+  align-items: center;
+  width: min(100%, 1024px);
+  grid-template-columns: 1fr minmax(390px, 440px);
+  gap: 6vw;
+}
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: -1px;
+}
+.brand svg,
+.auth-panel a,
+.auth-wrap em,
+.reveal {
+  color: var(--accent);
+}
+.auth-wrap aside p {
+  font-size: clamp(48px, 6vw, 82px);
+  line-height: 0.99;
+  font-weight: 800;
+  letter-spacing: -0.065em;
+  margin-top: 64px;
+}
+.auth-panel {
+  padding: clamp(24px, 4vw, 42px);
+  border: 1px solid #2c3c53;
+  border-radius: 26px;
+  background: #101e32;
+  box-shadow: 0 24px 60px #0003;
+}
+.auth-panel h1 {
+  font-size: clamp(28px, 4vw, 36px);
+  letter-spacing: -0.045em;
+  font-weight: 700;
+}
+.auth-panel p {
+  color: #b9c7da;
+  font-size: 15px;
+}
+.auth-panel label {
+  display: block;
+  margin: 22px 0 7px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.auth-panel input {
+  width: 100%;
+  border: 1px solid #41516a;
+  border-radius: 12px;
+  background: #091529;
+  padding: 13px 14px;
+  font-size: 16px;
+  color: white;
+}
+#password {
+  padding-right: 72px;
+}
+.reveal {
+  position: absolute;
+  right: 12px;
+  top: 0;
+  height: 100%;
+  font-size: 14px;
+}
+.auth-panel [role="alert"] {
+  color: #ffacaf;
+  margin-top: 14px;
+}
+.submit {
+  width: 100%;
+  padding: 14px;
+  margin: 26px 0 12px;
+  border-radius: 12px;
+  background: var(--accent);
+  color: #081527;
+  font-weight: bold;
+}
+.submit:hover {
+  background: #d0ff89;
+}
+.submit:disabled {
+  opacity: 0.75;
+}
+.auth-panel p:last-child {
+  text-align: center;
+  margin-top: 12px;
+}
+@media (max-width: 800px) {
+  .auth-wrap {
+    grid-template-columns: minmax(0, 1fr);
+    max-width: 460px;
+    gap: 24px;
+  }
+  .auth-wrap aside p {
+    font-size: 18px;
+    margin-top: 10px;
+    letter-spacing: -0.035em;
+  }
+  .auth-wrap br {
+    display: none;
+  }
+}

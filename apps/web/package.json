@@ -1,0 +1,25 @@
+{
+  "name": "@pitchpulse/web",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "typecheck": "next typegen && tsc --noEmit",
+    "dev": "next dev",
+    "build": "next build --webpack",
+    "start": "next start"
+  },
+  "dependencies": {
+    "@pitchpulse/shared": "*",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "next": "16.5.3"
+  },
+  "devDependencies": {
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "tailwindcss": "4.3.5",
+    "@tailwindcss/postcss": "4.3.5",
+    "postcss": "8.5.35"
+  }
+}

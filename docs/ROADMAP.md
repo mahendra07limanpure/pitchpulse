@@ -1,47 +1,97 @@
-# Krikbuzz Live - Development Roadmap
+# PitchPulse - Development Roadmap
 
 ## Development Strategy
 
 Complete mandatory requirements before implementing
 bonus features.
 
-Every phase must be independently testable.
+Every phase must include meaningful automated tests. Record evidence in
+[the matrix](REQUIREMENTS_MATRIX.md). Integrate UI with each working
+backend feature. Verify builds from Phase 0 and deployed behavior as
+soon as a target is available. Repeat checks after each relevant change.
 
 Do not mark a task complete until implementation
 and verification are finished.
 
+## Submission schedule (IST, targets rather than commit evidence)
+
+Deadline **December 27, 2026 at 11:59 PM IST**. Mandatory features and
+public availability take priority over all optional work.
+
+| December | Target |
+|---|---|
+| 21 | Foundation and authentication locally verified. Record genuine work. |
+| 22 | Cricket engine, simulator and transactional outbox. Confirm always-on host and model quotas. |
+| 23 | WebSockets, recovery, deployed connectivity and 50-client testing. |
+| 24 | Predictions, concurrency and leaderboard. |
+| 25 | Grounded Q&A, per-ball AI commentary and moderated chat. |
+| 26 | Mobile polish and deployment. Two-hub scaling only if mandatory checks pass. |
+| 27 | Regression, public incognito checks, documentation and submission preparation. |
+
+Use a public GitHub repository created after Dec 21, 2026 00:00 IST.
+Verify genuine commits across five days and scan staged files and history
+for secrets before committing or pushing. Never backdate activity.
+Keep the public app operational through January 31, 2027. Preserve exact
+required endpoints and tool names. Check README setup, .env.example,
+test logins, feature status, AI usage log and root ARCHITECTURE.md
+diagrams, models and trade-offs. Prepare exactly three description lines
+within 600 characters. Verify both links before submission because they
+lock. Obtain explicit approval before publishing, pushing or submitting.
+
+Capacity review — [Render Free](https://render.com/docs/free) can sleep
+after inactivity and is unsuitable for continuous simulation. Select an
+always-on process with WebSocket support and persistent storage. Compare
+[Groq limits](https://console.groq.com/docs/rate-limits) with at least
+28,800 deliveries/day at three seconds. Three-ball batches need at least
+9,600 calls/day before retries, moderation and Q&A. Confirm model-specific
+RPM, RPD and token budgets in the actual account before activation.
+
 ## Phase 0 - Project Foundation
 
-Status: NOT STARTED
+Status: Local foundation verified with standalone services. Compose and hosted CI pending.
 
-- [ ] Initialize Git repository.
-- [ ] Create project documentation.
-- [ ] Configure npm workspaces.
-- [ ] Scaffold Next.js frontend.
-- [ ] Scaffold Express TypeScript backend.
-- [ ] Configure shared types package.
-- [ ] Configure ESLint and Prettier.
-- [ ] Configure environment variables.
-- [ ] Configure Docker Compose.
-- [ ] Configure PostgreSQL.
-- [ ] Configure Redis.
-- [ ] Configure Prisma.
-- [ ] Implement health endpoint.
-- [ ] Verify development environment.
+- [x] Verify existing Git history and documentation without reinitializing.
+- [x] Verify runtime compatibility, pin versions and generate one workspace lockfile.
+- [x] Configure npm workspaces.
+- [x] Scaffold Next.js frontend.
+- [x] Scaffold Express TypeScript backend.
+- [x] Configure shared types package.
+- [x] Configure ESLint and Prettier.
+- [x] Configure environment variables.
+- [x] Configure Docker Compose.
+- [x] Configure PostgreSQL.
+- [x] Configure Redis.
+- [x] Configure Prisma.
+- [x] Implement health endpoint.
+- [x] Verify development environment.
+
+- [x] Configure CI, strict types, Zod environment checks, Helmet and redacted Pino logs.
+- [x] Verify ioredis and database connectivity, startup and graceful shutdown.
+
+### Phase 0 exit checks
+
+- [x] Clean install, shared imports, Prisma validation and generation succeed.
+- [ ] Compose services pass health checks and a real Redis and PostgreSQL probe.
+- [x] Web loads on mobile and calls the API. GET /api/health returns 200 and exactly {"status":"ok"}.
+- [x] Automated health contract and invalid configuration tests pass without exposing secrets.
+- [x] Lint, formatting, types, tests and production builds pass locally. Record CI separately.
+- [x] Document setup and verification evidence. Stop for approval before Phase 1.
 
 ## Phase 1 - Authentication and Authorization
 
 Evaluation: 10 points.
 
-- [ ] Create user database model.
-- [ ] Implement signup.
-- [ ] Implement login.
-- [ ] Implement JWT authentication.
-- [ ] Implement password hashing.
-- [ ] Implement role-based authorization.
-- [ ] Create admin seed.
-- [ ] Protect simulation endpoint.
-- [ ] Write authentication tests.
+- [x] Create user database model.
+- [x] Implement signup.
+- [x] Implement login.
+- [x] Implement JWT authentication.
+- [x] Implement password hashing.
+- [x] Implement role-based authorization.
+- [x] Create admin seed.
+- [x] Test admin authorization middleware using a test-only route.
+
+The simulation route remains scheduled for Phase 2.
+- [x] Write authentication tests.
 
 ## Phase 2 - Cricket Engine and Database
 
@@ -60,7 +110,11 @@ Evaluation: 12 points.
 - [ ] Implement innings transitions.
 - [ ] Implement match looping.
 - [ ] Create demo match.
-- [ ] Implement continuous simulator.
+- [ ] Implement continuous simulator with configurable drift budget and simulated labels.
+- [ ] Coordinate automatic and admin delivery using a transaction lock and nextDeliveryAt.
+- [ ] Persist snapshots, REST lastSequence and outbox atomically.
+- [ ] Test seeded runs, competing callers, failures, restart and duplicate publication.
+- [ ] Verify deployed cadence and restart recovery.
 - [ ] Implement match endpoints.
 - [ ] Implement ball replay endpoint.
 - [ ] Write cricket engine unit tests.
@@ -81,7 +135,8 @@ Evaluation: 20 points.
 - [ ] Write WebSocket integration tests.
 - [ ] Run 50-client load test.
 - [ ] Verify sub-second delivery.
-- [ ] Verify no missing or duplicate deliveries.
+- [ ] Check every client for gaps, duplicates, order and maximum latency.
+- [ ] Force reconnect during writes, repeat events and test bounded buffers on deployed WSS.
 
 ## Phase 4 - Predictions and Leaderboard
 
@@ -96,14 +151,15 @@ Evaluation: 15 points.
 - [ ] Implement idempotent scoring.
 - [ ] Implement leaderboard endpoint.
 - [ ] Broadcast leaderboard updates.
-- [ ] Write prediction concurrency tests.
+- [ ] Test concurrent submissions, first-ball extras, cycle changes, incomplete overs and settlement retries.
 
 ## Phase 5 - Artificial Intelligence
 
 Evaluation: 18 points.
 
 - [ ] Create AI provider abstraction.
-- [ ] Configure selected LLM provider.
+- [ ] Select one provider and verify production quota before continuous generation.
+- [ ] Test batch timeout, per-ball mapping, lease recovery, bounded retries and quota metrics.
 - [ ] Configure BullMQ.
 - [ ] Implement asynchronous commentary.
 - [ ] Persist AI commentary.
@@ -121,8 +177,8 @@ Evaluation: 10 points.
 
 - [ ] Create chat message model.
 - [ ] Implement chat endpoint.
-- [ ] Implement authentication.
-- [ ] Implement Redis rate limiter.
+- [ ] Reuse Phase 1 authentication for chat posting.
+- [ ] Test atomic rolling Redis limits, concurrent bursts and moderation outages.
 - [ ] Implement AI moderation.
 - [ ] Return HTTP 422 for abusive messages.
 - [ ] Implement chat persistence.
@@ -159,14 +215,14 @@ Good-to-have requirement G1.
 
 - [ ] Implement Redis Pub/Sub.
 - [ ] Run two backend instances.
-- [ ] Implement single simulator coordination.
+- [ ] Verify Phase 2 simulator coordination with two instances and Redis outages.
 - [ ] Verify cross-instance event delivery.
 - [ ] Verify cross-instance reconnect behavior.
 - [ ] Document scaling limitations.
 
-## Phase 9 - Official Bonus Features
+## Phase 9 - G2 and official bonus features
 
-- [ ] AI innings summary with three highlights.
+- [ ] G2 (good to have) — AI innings summary with three highlights.
 - [ ] Offline PWA scorecard.
 - [ ] Wicket push notifications.
 - [ ] Voice-based Ask the Match.
@@ -195,7 +251,7 @@ Evaluation: 15 points across engineering and UX.
 - [ ] Run production builds.
 - [ ] Review security.
 - [ ] Verify mobile experience.
-- [ ] Configure GitHub Actions.
+- [ ] Review Phase 0 GitHub Actions and run full regression checks.
 - [ ] Record actual performance measurements.
 
 ## Phase 12 - Deployment
@@ -225,6 +281,14 @@ Evaluation: 15 points across engineering and UX.
 - [ ] Prepare AI grounding explanation.
 - [ ] Prepare reconnect replay explanation.
 - [ ] Verify final submission requirements.
+
+## Decisions to confirm before the affected phase
+
+- Foundation and deployment — compatible pins, host, connection budgets and native hashing support.
+- Engine — format, tie rules, drift margin, minimum spacing and early admin response.
+- Predictions — incomplete-over VOID policy, optional cycle guard and tie ranking.
+- AI — provider, quotas, maximum batch wait, retry budget and validated coverage.
+- Chat — moderation outage response and history refresh interface.
 
 ## Score Tracker
 

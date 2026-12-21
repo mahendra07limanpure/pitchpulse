@@ -1,0 +1,13 @@
+# PitchPulse AI usage log
+
+These are development activities, separate from future in-product AI.
+No continuous commentary, moderation or match Q&A provider is enabled.
+
+| Date (IST) | Assistant | Work and verification |
+|---|---|---|
+| 2026-12-21 | OpenAI Codex | Reviewed supplied documents, identified replay and transaction risks, applied approved branding and architecture changes and drafted the matrix. |
+| 2026-12-21 | OpenAI Codex | Built the Phase 0 workspaces, service probes, health API, shell, CI and tests. Ran local Windows checks with standalone services. Docker and hosted CI unverified. |
+| 2026-12-21 | OpenAI Codex | Implemented the User migration, Argon2id authentication, JWT middleware, Redis counters, Next session routes and forms. Added integration and browser tests and corrected an alert locator after an Edge failure. Checked public repository metadata and researched hosting and AI capacity. |
+
+Append actual assistance, review and test outcomes as work proceeds.
+No claims of human review, external release or historical commits are implied.
