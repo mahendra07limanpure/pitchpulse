@@ -102,7 +102,19 @@ export const ranking = z.object({
   points: z.int(),
   accuracy: z.number(),
 });
+const chatMessage = z.object({
+  id: z.string(),
+  name: z.string(),
+  text: z.string(),
+  createdAt: z.iso.datetime(),
+});
+export type ChatMessage = z.infer<typeof chatMessage>;
 export const updateSchema = z.discriminatedUnion("type", [
+  z.object({
+    type: z.literal("chat"),
+    matchId: z.string(),
+    message: chatMessage,
+  }),
   z.object({
     type: z.literal("commentary"),
     matchId: z.string(),

@@ -1,3 +1,4 @@
+import { chat } from "./chat.js";
 import { ask } from "./ask.js";
 import { groq } from "./provider.js";
 import type { Redis } from "ioredis";
@@ -21,7 +22,7 @@ export function matchRouter(
     res.set("Cache-Control", "no-store");
     next();
   });
-  if (redis) r.use(ask(db, redis, ai));
+  if (redis) r.use(ask(db, redis, ai), chat(env, db, redis, ai));
   r.use(predictions(env, db));
   r.get("/", async (_req, res) => {
     const rows = await db.$transaction(

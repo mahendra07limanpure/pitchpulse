@@ -144,66 +144,70 @@ Evaluation: 20 points.
 
 Evaluation: 15 points.
 
-- [ ] Create prediction model.
-- [ ] Implement prediction endpoint.
-- [ ] Validate prediction buckets.
-- [ ] Prevent duplicate predictions.
-- [ ] Implement prediction locking.
-- [ ] Implement transactional scoring.
-- [ ] Implement idempotent scoring.
-- [ ] Implement leaderboard endpoint.
-- [ ] Broadcast leaderboard updates.
-- [ ] Test concurrent submissions, first-ball extras, cycle changes, incomplete overs and settlement retries.
+- [x] Create prediction model.
+- [x] Implement prediction endpoint.
+- [x] Validate prediction buckets.
+- [x] Prevent duplicate predictions.
+- [x] Implement prediction locking.
+- [x] Implement transactional scoring.
+- [x] Implement idempotent scoring.
+- [x] Implement leaderboard endpoint.
+- [x] Broadcast leaderboard updates.
+- [x] Test concurrent submissions, first-ball extras, cycle changes, incomplete overs and settlement retries.
 
 ## Phase 5 - Artificial Intelligence
 
 Evaluation: 18 points.
 
-- [ ] Create AI provider abstraction.
+Groq integration tested with mocks. Live capacity and coverage pending.
+
+- [x] Create AI provider abstraction.
 - [ ] Select one provider and verify production quota before continuous generation.
 - [ ] Test batch timeout, per-ball mapping, lease recovery, bounded retries and quota metrics.
-- [ ] Configure BullMQ.
-- [ ] Implement asynchronous commentary.
-- [ ] Persist AI commentary.
-- [ ] Broadcast commentary updates.
-- [ ] Implement deterministic match statistics.
-- [ ] Implement grounded match Q&A.
-- [ ] Implement unsupported-question refusal.
-- [ ] Implement prompt injection protection.
-- [ ] Implement timeout and retry handling.
-- [ ] Write AI grounding tests.
+- [x] Claim durable PostgreSQL jobs with expiring leases.
+- [x] Implement asynchronous commentary.
+- [x] Persist AI commentary.
+- [x] Broadcast commentary updates.
+- [x] Implement deterministic match statistics.
+- [x] Implement grounded match Q&A.
+- [x] Implement unsupported-question refusal.
+- [x] Implement prompt injection protection.
+- [x] Implement timeout and retry handling.
+- [x] Write AI grounding tests.
 
 ## Phase 6 - Fan Chat
 
 Evaluation: 10 points.
 
-- [ ] Create chat message model.
-- [ ] Implement chat endpoint.
-- [ ] Reuse Phase 1 authentication for chat posting.
-- [ ] Test atomic rolling Redis limits, concurrent bursts and moderation outages.
-- [ ] Implement AI moderation.
-- [ ] Return HTTP 422 for abusive messages.
-- [ ] Implement chat persistence.
-- [ ] Implement real-time chat events.
-- [ ] Implement chat history.
-- [ ] Write moderation and rate-limit tests.
+Local Redis and WebSocket verification with mock moderation. Live moderation pending.
+
+- [x] Create chat message model.
+- [x] Implement chat endpoint.
+- [x] Reuse Phase 1 authentication for chat posting.
+- [x] Test atomic rolling Redis limits, concurrent bursts and moderation outages.
+- [x] Implement AI moderation.
+- [x] Return HTTP 422 for abusive messages.
+- [x] Implement chat persistence.
+- [x] Implement real-time chat events.
+- [x] Implement chat history.
+- [x] Write moderation and rate-limit tests.
 
 ## Phase 7 - Frontend and Product Quality
 
 Contributes to engineering evaluation.
 
 - [ ] Create design system.
-- [ ] Create responsive application layout.
-- [ ] Create live scoreboard.
-- [ ] Create ball-by-ball timeline.
+- [x] Create responsive application layout.
+- [x] Create live scoreboard.
+- [x] Create ball-by-ball timeline.
 - [ ] Create batsman and bowler statistics.
-- [ ] Create AI commentary feed.
-- [ ] Create prediction interface.
-- [ ] Create leaderboard.
-- [ ] Create fan chat interface.
-- [ ] Create Ask the Match interface.
-- [ ] Create authentication screens.
-- [ ] Create connection status indicator.
+- [x] Create AI commentary feed.
+- [x] Create prediction interface.
+- [x] Create leaderboard.
+- [x] Create fan chat interface.
+- [x] Create Ask the Match interface.
+- [x] Create authentication screens.
+- [x] Create connection status indicator.
 - [ ] Implement loading states.
 - [ ] Implement empty states.
 - [ ] Implement error states.

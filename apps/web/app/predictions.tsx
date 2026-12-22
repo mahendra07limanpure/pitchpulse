@@ -99,7 +99,7 @@ export function Predictions({
               board.over +
               " · " +
               board.remaining +
-              " legal balls before it opens play"
+              " legal balls until lock"
             : "Predictions closed"}
         </p>
         <p>

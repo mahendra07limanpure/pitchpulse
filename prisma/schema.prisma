@@ -12,17 +12,19 @@ enum Role {
 }
 
 model User {
+  messages     ChatMessage[]
   predictions  Prediction[]
-  id           String       @id @default(uuid()) @db.Uuid
-  name         String       @db.VarChar(80)
-  email        String       @unique @db.VarChar(254)
+  id           String        @id @default(uuid()) @db.Uuid
+  name         String        @db.VarChar(80)
+  email        String        @unique @db.VarChar(254)
   passwordHash String
-  role         Role         @default(FAN)
-  createdAt    DateTime     @default(now()) @db.Timestamptz(3)
-  updatedAt    DateTime     @updatedAt @db.Timestamptz(3)
+  role         Role          @default(FAN)
+  createdAt    DateTime      @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime      @updatedAt @db.Timestamptz(3)
 }
 
 model Match {
+  messages          ChatMessage[]
   predictions       Prediction[]
   id                String        @id
   name              String
@@ -166,4 +168,17 @@ model Prediction {
   @@unique([userId, inningsId, over])
   @@index([matchId, matchCycle, status])
   @@index([inningsId, over, status])
+}
+
+model ChatMessage {
+  id               String   @id @default(uuid())
+  matchId          String
+  match            Match    @relation(fields: [matchId], references: [id])
+  userId           String   @db.Uuid
+  user             User     @relation(fields: [userId], references: [id])
+  text             String   @db.VarChar(300)
+  moderationStatus String
+  createdAt        DateTime @default(now()) @db.Timestamptz(3)
+
+  @@index([matchId, createdAt, id])
 }

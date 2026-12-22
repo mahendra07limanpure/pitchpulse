@@ -25,12 +25,14 @@ The application is designed around reliability,
 low-latency updates, accurate match statistics
 and fan engagement.
 
-## Planned Features
+## Features
+
+Checked items are implemented locally. AI paths have mock-provider evidence only.
 
 ### Live Cricket
 
 - [x] Real-time scoreboard
-- [ ] Ball-by-ball commentary
+- [x] Ball-by-ball commentary
 - [x] Always-live cricket simulator (local)
 - [ ] Accurate cricket statistics
 - [x] Automatic reconnect
@@ -38,15 +40,15 @@ and fan engagement.
 
 ### Fan Engagement
 
-- [ ] Over predictions
-- [ ] Real-time leaderboard
-- [ ] Fan chat
-- [ ] AI-powered chat moderation
+- [x] Over predictions
+- [x] Real-time leaderboard
+- [x] Fan chat
+- [x] AI-powered chat moderation
 
 ### Artificial Intelligence
 
-- [ ] AI commentary
-- [ ] Grounded match Q&A
+- [x] AI commentary
+- [x] Grounded match Q&A
 - [ ] AI innings summaries
 - [ ] Hallucination prevention
 
@@ -68,7 +70,7 @@ and fan engagement.
 | ORM | Prisma |
 | Realtime | Native WebSocket |
 | Distributed messaging | Redis |
-| Background jobs | BullMQ |
+| Background jobs | PG jobs |
 | Artificial Intelligence | Gemini or Groq |
 | Testing | Vitest, Supertest, Playwright, k6 |
 | Infrastructure | Docker |
@@ -86,7 +88,7 @@ and fan engagement.
       |        |        |
     Postgres Redis   AI Worker
       |        |        |
-    Outbox   BullMQ    LLM
+    Outbox   PG jobs    LLM
 
 The Express modular monolith runs the simulator and WebSocket hub.
 PostgreSQL stores deliveries, scores and publication records atomically.
@@ -124,7 +126,7 @@ WS_MAX_CONNECTIONS, WS_MAX_PAYLOAD, WS_BUFFER_BYTES, WS_HEARTBEAT_MS
 and WS_REPLAY_BATCH from .env.example. Defaults work without new secrets.
 With no subscribers the outbox stays pending. No AI dependency is required.
 
-After pulling Phase 2 run npm ci, npm run db:migrate and npm run db:generate
+After pulling schema changes run npm ci, npm run db:migrate and npm run db:generate
 before npm run dev. Existing .env files use defaults for SIMULATOR_ENABLED
 (true), SIMULATOR_INTERVAL_MS (2500, range 1000–2750), SIMULATOR_MATCH_ID
 (demo) and SIMULATOR_WEIGHTS (nine comma-separated probabilities in the
@@ -269,3 +271,39 @@ Deployment URL: Coming soon.
 
 License to be selected after reviewing the
 hackathon submission requirements.
+
+## Match centre and worker
+
+Run `npm run db:migrate` and `npm run db:generate` before starting
+`npm run dev`. Sign in to predict the next over or send chat. Ask and
+the current leaderboard are public. Test with `npm run verify`, then
+`npm run test:browser` and `npm run load` using local PostgreSQL and Redis.
+Tests disable external AI calls.
+
+For live AI set GROQ_API_KEY privately on the API and worker and give
+AI_DAILY_REQUESTS a positive, verified budget. Run `npm run worker`
+separately (production uses `node apps/api/dist/worker.js` with injected
+environment). Without both settings, commentary stays pending, Ask uses
+stored stats and chat cannot be approved. Never put credentials in NEXT_PUBLIC variables.
+
+At 2.5 seconds per ball, 34,560 balls/day need at least 11,520 calls
+with batches of three, plus backlog, retries, moderation and questions.
+Check [Groq limits](https://console.groq.com/docs/rate-limits) for the
+configured model, token throughput and pricing before enabling. Free
+capacity and continuous coverage are unverified. Keep web, API, worker,
+PostgreSQL and Redis available through January 31, 2027. Public HTTPS,
+WSS and sustained load still need verification.
+
+### Production checklist
+
+Use a non-sleeping VM with a TLS reverse proxy and supervised Node
+processes plus persistent PostgreSQL and Redis. Set NODE_ENV=production,
+a private random JWT_SECRET, DATABASE_URL, REDIS_URL, PORT, WEB_ORIGIN
+and CORS_ORIGINS. Build with NEXT_PUBLIC_API_URL set to the public HTTPS
+API origin. Set INTERNAL_API_URL for the server proxy. Forward /ws
+upgrades to the same API instance. Run migrations once per release before
+starting processes. Budget up to ten default pg connections per API or
+worker plus headroom for migrations. Use Redis with Lua, TIME and sorted
+sets and avoid eviction of limiter keys. No BullMQ dependency is required.
+On restart the single API resumes the simulator from persisted state and
+the worker reclaims expired leases. Confirm host capacity and backups.

@@ -1,4 +1,5 @@
 "use client";
+import { Chat } from "./chat";
 import { Ask, useLines } from "./ask";
 import { Predictions } from "./predictions";
 import { useState } from "react";
@@ -105,6 +106,7 @@ export default function Home() {
           )}
           <Ask />
           <Predictions match={m} status={status} />
+          <Chat status={status} />
           <section className="feed">
             <h2>Recent deliveries</h2>
             <div className="flex flex-wrap gap-2 py-4">

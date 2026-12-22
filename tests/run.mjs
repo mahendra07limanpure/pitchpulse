@@ -11,6 +11,8 @@ if (
 url.searchParams.set("schema", "test_" + randomBytes(8).toString("hex"));
 Object.assign(process.env, {
   NODE_ENV: "test",
+  GROQ_API_KEY: "",
+  AI_DAILY_REQUESTS: "0",
   DATABASE_URL: url.href,
   JWT_SECRET: randomBytes(48).toString("hex"),
   ADMIN_EMAIL: "",
@@ -30,8 +32,15 @@ else if (process.argv[2] === "browser")
   run("@playwright/test/cli.js", "test", "--config=tests/playwright.config.ts");
 else {
   run("vitest/vitest.mjs", "run", "tests/contract");
-  url.searchParams.set("schema", "test_" + randomBytes(8).toString("hex"));
-  process.env.DATABASE_URL = url.href;
-  run("prisma/build/index.js", "migrate", "deploy");
-  run("vitest/vitest.mjs", "run", "tests/realtime");
+  for (const suite of [
+    "realtime",
+    "features/predictions.test.ts",
+    "features/ai.test.ts",
+    "features/chat.test.ts",
+  ]) {
+    url.searchParams.set("schema", "test_" + randomBytes(8).toString("hex"));
+    process.env.DATABASE_URL = url.href;
+    run("prisma/build/index.js", "migrate", "deploy");
+    run("vitest/vitest.mjs", "run", "tests/" + suite);
+  }
 }

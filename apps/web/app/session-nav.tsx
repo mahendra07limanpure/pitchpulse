@@ -22,7 +22,7 @@ export function SessionNav() {
       });
       if (!r.ok) throw Error();
       setName("");
-      setError(false);
+      window.location.reload();
     } catch {
       setError(true);
     }

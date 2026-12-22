@@ -264,7 +264,7 @@ Rules:
 - Prediction must be submitted before the over starts.
 - Duplicate and late predictions must be rejected.
 
-Proposed error status: 409 for duplicates or
+HTTP 409 for duplicates or
 already-started overs.
 
 ## 11. Leaderboard
@@ -301,7 +301,7 @@ Rules:
 - Maximum five messages per ten seconds.
 - Moderate before persistence and broadcast.
 - Abusive messages return HTTP 422.
-- Proposed rate-limit response: HTTP 429.
+- HTTP 429 on rate limit.
 
 ## 13. Ask the Match
 
@@ -402,16 +402,16 @@ Tests must verify:
   Resume from the last contiguous applied sequence after a disconnect.
 - Predictions keep {innings, over, bucket}. Resolve the next eligible
   one-based over under lock. An optional matchCycle can identify stale
-  requests (proposed 409). Without it identical old and current requests
+  requests (409). Without it identical old and current requests
   cannot be distinguished. The first wide or no-ball also closes entry.
-  Score all extras. Proposed policy for an unfinished final over is VOID
+  Score all extras. An unfinished final over is VOID
   with no points. Keep history and default the leaderboard to this cycle.
 - Commentary updates carry ballSeq and text. Proposed source values
   are AI and FALLBACK. Generation status is PENDING, PROCESSING,
   GENERATED or FAILED. Refresh recent entries after reconnect for late
   updates. A fallback does not satisfy the AI requirement.
 - Apply the chat limit per authenticated user in a rolling window.
-  Proposed moderation outage response is 503 without saving or sending.
+  Moderation or Redis failure returns 503 without saving or sending.
 - Admin simulation respects the same due time as automatic generation.
   Early request response is 409 without advancing the sequence.
 
@@ -450,3 +450,20 @@ New deliveries add createdAt, commentaryStatus, totalRuns, batsman, bowler
 and match (the post-transition active scoreboard). Legacy deliveries may
 omit extensions. Clients negotiating pitchpulse.v1 also receive a ready
 frame with the current cursor after synchronization. It is not a ball.
+
+## Implemented match extensions
+
+Paths below follow /api/matches/:id. Non-ball updates use the pitchpulse.v1
+socket subprotocol. Only ball events advance the reconnect cursor.
+
+- POST /predictions returns 201 with prediction. GET /predictions/me
+  requires authentication and returns the fan's latest five predictions.
+  GET /leaderboard includes the eligible window and current cycle standings
+  with integer accuracy percentages. Refresh both after reconnect.
+- GET /commentary returns up to 100 generated lines by descending seq.
+  Merge commentary updates by ballSeq. POST /ask preserves {answer}.
+  X-Answer-Source distinguishes stored answers from AI selection.
+- POST /chat accepts 1–300 trimmed printable characters and returns 201
+  with message. GET /chat?limit=50 accepts 1–100, oldest first within
+  the latest approved messages. Merge history, POST and chat events by
+  message.id. Each message contains id, name, text and ISO createdAt.

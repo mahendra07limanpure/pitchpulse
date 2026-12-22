@@ -7,6 +7,12 @@ import { storage } from "../../apps/api/dist/storage.js";
 import { createLogger } from "../../apps/api/dist/app.js";
 import { initialize, schedule } from "../../apps/api/dist/simulation.js";
 import { attachHub } from "../../apps/api/dist/hub.js";
+import { processBatch } from "../../apps/api/dist/commentary.js";
+import { matchRouter } from "../../apps/api/dist/matches.js";
+import { authRouter } from "../../apps/api/dist/auth.js";
+import { createApp } from "../../apps/api/dist/app.js";
+import { randomUUID } from "node:crypto";
+import request from "supertest";
 const env = config(process.env);
 if (!/test_[a-f0-9]{16}$/.test(env.DATABASE_URL) || env.NODE_ENV !== "test")
   throw Error("Use npm run load");
@@ -15,6 +21,37 @@ await services.probe();
 await initialize(services.db);
 const server = createServer();
 const log = createLogger({ write() {} });
+async function mock(_, data) {
+  await wait(1100);
+  return Array.isArray(data)
+    ? {
+        commentaries: data.map(({ seq, choices }) => ({
+          seq,
+          text: choices[0],
+        })),
+      }
+    : { verdict: "ALLOW" };
+}
+const api = request(
+  createApp(
+    [],
+    log,
+    await authRouter(env, services),
+    matchRouter(env, services.db, services.redis, mock),
+  ),
+);
+const signup = await api
+  .post("/api/auth/signup")
+  .send({ name: "Fan", email: "load@example.org", password: randomUUID() })
+  .expect(201);
+const post = (route, body) =>
+  api
+    .post("/api/matches/demo/" + route)
+    .set("Authorization", "Bearer " + signup.body.token)
+    .send(body)
+    .expect(201);
+await post("predictions", { innings: 1, over: 1, bucket: "6-10" });
+const updates = { leaderboard: 0, chat: 0, commentary: 0 };
 const hub = attachHub(server, services.db, env, log);
 server.listen(0, "127.0.0.1");
 await once(server, "listening");
@@ -35,7 +72,7 @@ let duplicate = 0,
   unknown = 0;
 async function connect(c) {
   const start = performance.now(),
-    ws = new WebSocket(url + c.cursor);
+    ws = new WebSocket(url + c.cursor, "pitchpulse.v1");
   c.ws = ws;
   ws.on("close", () => {
     if (!c.closed) unexpected++;
@@ -44,6 +81,11 @@ async function connect(c) {
   ws.on("message", (raw) => {
     const time = performance.now();
     const { seq, type } = JSON.parse(raw.toString());
+    if (type === "ready") return;
+    if (Object.hasOwn(updates, type) && seq === undefined) {
+      updates[type]++;
+      return;
+    }
     if (type !== "ball" || !commits.has(seq)) {
       unknown++;
       return;
@@ -72,6 +114,19 @@ const start = performance.now(),
 const stop = schedule(services.db, env, log, (seq) =>
   commits.set(seq, performance.now()),
 );
+let running = true;
+const work = (async () => {
+  while (running) {
+    await processBatch(services.db, env, mock);
+    await wait(600);
+  }
+})();
+const chat = (async () => {
+  while (running) {
+    await post("chat", { text: "Great shot!" });
+    await wait(3500);
+  }
+})();
 await until(() => clients.every((c) => c.cursor >= 5));
 const subset = clients.slice(50);
 await Promise.all(
@@ -91,6 +146,8 @@ await Promise.all(
 );
 await wait(Math.max(0, 123000 - (performance.now() - start)));
 await stop();
+running = false;
+await Promise.all([work, chat]);
 const duration = performance.now() - start;
 const rows = await services.db.ball.findMany({ select: { seq: true } });
 await wait(1200);
@@ -106,6 +163,7 @@ const usage = process.cpuUsage(cpu);
 const late = live.filter((ms) => ms > 1000).length;
 console.log(
   JSON.stringify({
+    updates,
     duration,
     clients: clients.length,
     committed: rows.length,
@@ -134,6 +192,7 @@ console.log(
   }),
 );
 if (
+  Object.values(updates).some((n) => !n) ||
   late ||
   missing ||
   duplicate ||

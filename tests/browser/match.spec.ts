@@ -28,6 +28,32 @@ test("mobile centre initializes via REST, streams and resumes without healthy po
   await expect(
     page.getByRole("heading", { name: "India vs Australia" }),
   ).toBeVisible();
+  await expect(page.getByText("Predict the over")).toBeVisible();
+  await expect(page.getByText("Leaderboard", { exact: true })).toBeVisible();
+  await page.getByText("Ask the match", { exact: true }).click();
+  await page.getByText("Current run rate", { exact: true }).click();
+  await expect(page.getByText(/Stored data/)).toBeVisible();
+  await page.locator("summary").filter({ hasText: "Fan chat" }).click();
+  await expect(page.getByText("No messages yet.")).toBeVisible();
+  await page.evaluate(() => {
+    const detail = {
+      type: "chat",
+      matchId: "demo",
+      message: {
+        id: "duplicate",
+        createdAt: new Date().toISOString(),
+        name: "Fan",
+        text: "<img src=x onerror=alert(1)>",
+      },
+    };
+    for (let i = 0; i < 2; i++)
+      window.dispatchEvent(new CustomEvent("pitch-update", { detail }));
+  });
+  await expect(page.getByText("<img src=x onerror=alert(1)>")).toHaveCount(1);
+  await expect(page.locator("details img")).toHaveCount(0);
+  expect(
+    await page.evaluate(() => document.body.scrollWidth),
+  ).toBeLessThanOrEqual(375);
   const first = page.locator(".feed li").first();
   await expect(first).toBeVisible();
   const latest = async () => Number(await first.getAttribute("data-seq"));

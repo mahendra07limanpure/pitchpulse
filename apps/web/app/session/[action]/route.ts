@@ -15,13 +15,17 @@ async function session(req: NextRequest, { params }: Context) {
     return reply({}, 403);
   const feature =
     [
+      "chat",
       "ask",
       "commentary",
       "predictions",
       "leaderboard",
       "predictions/me",
     ].includes(action === "mine" ? "predictions/me" : action) &&
-    (!write || action === "predictions" || action === "ask");
+    (!write ||
+      action === "chat" ||
+      action === "predictions" ||
+      action === "ask");
   if (
     !feature &&
     (write ? !["login", "signup", "logout"].includes(action) : action !== "me")
@@ -36,6 +40,7 @@ async function session(req: NextRequest, { params }: Context) {
   if (
     (!write || feature) &&
     !token &&
+    (write || action !== "chat") &&
     !["leaderboard", "commentary", "ask"].includes(action)
   )
     return reply({}, 401);

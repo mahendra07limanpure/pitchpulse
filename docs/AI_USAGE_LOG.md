@@ -1,6 +1,6 @@
 # PitchPulse AI usage log
 
-These are development activities, separate from future in-product AI.
+These are development activities, separate from in-product AI.
 No continuous commentary, moderation or match Q&A provider is enabled.
 
 | Date (IST) | Assistant | Work and verification |
@@ -28,3 +28,12 @@ integration, browser session recovery and the load harness. Verified
 loopback measurements and mobile reconnection and reviewed hosting
 constraints. Pinned Prisma's transitive mysql2 following an audit finding.
 No production deployment or AI-generated cricket data.
+
+## December 22, 2026 · Phases 4–6
+
+Codex implemented prediction locking, settlement and rankings, the Groq
+adapter, a leased commentary worker, grounded Ask, chat moderation, Redis
+limits, frontend integration and tests. It investigated a lease timing
+failure and switched lease comparisons to the database clock. Tests used
+mock responses and real local storage. No live provider calls, production
+coverage or cost claims. Human review of model quality remains pending.

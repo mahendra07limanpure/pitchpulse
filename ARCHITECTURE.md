@@ -57,7 +57,7 @@ Use npm workspaces.
            |
     ---------------------------
     |          |              |
-    Postgres   Redis          BullMQ
+    Postgres   Redis          PG jobs
     |          |              |
     Storage    Pub/Sub        AI Worker
                               |
@@ -410,7 +410,7 @@ continuous production generation. Avoid LangChain, vector stores and RAG.
 
     Committed Ball
           |
-      BullMQ Micro-batch Job
+      PostgreSQL micro-batch lease
           |
        AI Worker
           |
@@ -572,7 +572,7 @@ compatibility.
 
 ADR-003: Redis Pub/Sub for distributed event fan-out.
 
-ADR-004: BullMQ for asynchronous AI generation.
+ADR-004: PostgreSQL leases for asynchronous AI generation.
 
 ADR-005: Modular monolith to minimize unnecessary
 hackathon infrastructure complexity.
@@ -701,3 +701,34 @@ events/day and 50 clients expect 1,728,000 live messages/day, about 1.73 GB
 of payload at an assumed 1 KB each before TLS, framing and replay. PostgreSQL
 stores both the ball and event payload. Budget for indexes, history and
 idle backlog. No public deployment or cross-instance transport was tested.
+
+## Implemented transaction boundaries for Phases 4–6
+
+Submission locks the Match row used by the simulator before checking the
+next eligible over. A unique user, innings and over key protects retries.
+The first delivery locks picks, even for extras. The delivery transaction
+settles a completed over including extras, awarding 10 for exact, 3 for
+adjacent and 0 otherwise. Incomplete overs are void. Only unsettled rows
+change. Leaderboard snapshots and their outbox entries commit with play.
+Rank by current cycle points descending then user ID ascending. Accuracy
+counts exact hits among scored picks. Full standings aggregation inside
+the transaction needs benchmarking at larger fan counts.
+
+The Ball table doubles as the durable job queue to avoid a second enqueue
+write. Workers claim due jobs with SKIP LOCKED, release locks before Groq
+requests and commit validated lines and outbox events together. Model
+output is constrained to supplied ball-specific phrasings. Ask recognizes
+supported questions, computes answers from a consistent PostgreSQL snapshot
+and only accepts a supplied verified answer. Unsupported questions receive
+a refusal. The API allows 30 questions per IP per minute. Proxied users
+may share one allowance. Redis coordinates the daily provider budget and
+429 cooldown. Per-process concurrency and timeouts bound in-flight work.
+
+Redis TIME and a Lua sorted-set operation admit five valid chat attempts
+per user in a rolling ten seconds before moderation. Explicit threats can
+be rejected locally. Approval always requires a schema-validated AI verdict.
+A Redis or moderation outage fails closed. Approved text and its outbox
+event commit together. Rejected text is discarded. Chat renders as plain
+text and merges by ID. Auxiliary events use stable eventId keys and a
+separate dispatch lane. Reconnection restores recent history and standings
+from REST without changing the contiguous ball cursor.

@@ -28,16 +28,16 @@ checks such as health status 200 reflect PitchPulse conventions.
 | M3 /ws?matchId=<id>&since=<seq> | Native ws hub | Assert JSON type ball, increasing integer seq and match isolation | Verified locally, deployed WSS pending |
 | M3 Every fan within one second, 50 clients | Hub, load harness | Compare each client's sequence log with committed balls, check maximum latency, gaps, duplicates and inversions | Verified locally, deployed WSS pending |
 | M3 Missed balls in order before live | Hub, web cursor | Disconnect clients during load, reconnect from contiguous seq, inject writes during buffer drain and lost notifications | Verified locally, deployed WSS pending |
-| M4 POST /api/matches/:id/predictions {innings,over,bucket} | Predictions | Accept 0-5, 6-10, 11+ for next over, reject other values and unauthenticated submissions | Pending |
-| M4 One per fan per over, lock at start | Predictions, engine | Race inserts against each other and first wide or no-ball, repeat across cycles | Pending |
-| M4 Score after over, correct 10 and adjacent 3 | Settlement | Check all nine bucket pairs including extras, rollback and retry without double credit | Pending |
-| M4 GET /api/matches/:id/leaderboard and live rankings | Leaderboard, hub, web | Compare committed scores with REST and live client after settlement | Pending |
-| M5 POST /api/matches/:id/chat {text}, persistent live match chat | Chat, hub | Send authenticated message, verify restart persistence and same-match delivery only | Pending |
-| M5 Five messages per ten seconds | Redis limiter | Concurrent sixth request rejected, rolling boundary and expiry checks | Pending |
-| M5 AI moderation blocks abuse with HTTP 422 | Moderation | Verify provider decision, 422 and no stored or broadcast abuse | Pending |
-| M6 One AI line per ball from that ball alone, nonblocking | Worker, commentary feed | Delay provider, validate live timing, per-seq facts, missing and repeated items, exclude fallback from coverage | Pending |
-| M6 POST /api/matches/:id/ask {question} returns {answer} | Ask, statistics | Check top scorer against stored fixtures, reject invented numbers and refuse unsupported questions | Pending |
-| M7 Mobile scoreboard, feed, predictions, leaderboard, chat and Ask | Web | Playwright mobile journey using real API and sockets | Pending |
+| M4 POST /api/matches/:id/predictions {innings,over,bucket} | Predictions | Accept 0-5, 6-10, 11+ for next over, reject other values and unauthenticated submissions | Local tests, see evidence below |
+| M4 One per fan per over, lock at start | Predictions, engine | Race inserts against each other and first wide or no-ball, repeat across cycles | Local tests, see evidence below |
+| M4 Score after over, correct 10 and adjacent 3 | Settlement | Check all nine bucket pairs including extras, rollback and retry without double credit | Local tests, see evidence below |
+| M4 GET /api/matches/:id/leaderboard and live rankings | Leaderboard, hub, web | Compare committed scores with REST and live client after settlement | Local tests, see evidence below |
+| M5 POST /api/matches/:id/chat {text}, persistent live match chat | Chat, hub | Send authenticated message, verify restart persistence and same-match delivery only | Local tests, see evidence below |
+| M5 Five messages per ten seconds | Redis limiter | Concurrent sixth request rejected, rolling boundary and expiry checks | Local tests, see evidence below |
+| M5 AI moderation blocks abuse with HTTP 422 | Moderation | Verify provider decision, 422 and no stored or broadcast abuse | Mock-provider tested, live pending |
+| M6 One AI line per ball from that ball alone, nonblocking | Worker, commentary feed | Delay provider, validate live timing, per-seq facts, missing and repeated items, exclude fallback from coverage | Mock-provider tested, live pending |
+| M6 POST /api/matches/:id/ask {question} returns {answer} | Ask, statistics | Check top scorer against stored fixtures, reject invented numbers and refuse unsupported questions | Mock-provider tested, live pending |
+| M7 Mobile scoreboard, feed, predictions, leaderboard, chat and Ask | Web | Playwright mobile journey using real API and sockets | Partial local browser coverage |
 | M7 Loading, empty and error states | Web | Delay, empty and fail requests and assert accessible feedback | Pending |
 | M7 Keyboard and screen-reader basics | Web | Test focus order, names, keyboard controls and live regions. Supplement with screen-reader review | Pending |
 | Deployed working demo and mandatory contract | Deployment, contract suite | Run every route and WSS check against public URL, verify cadence and recovery | Pending |
@@ -126,3 +126,25 @@ Run real provider checks before claiming AI functionality.
 Official weights are auth 10, live feed 12, realtime 20, predictions 15,
 chat 10, AI 18 and engineering 15. Mandatory total 100, bonus up to 30,
 maximum 130. Individual bonus weights are unspecified.
+
+### December 22 local regression
+
+Prisma validation and generation, lint, formatting after correction,
+type checking, all five Vitest suites and both production builds passed.
+Health returned HTTP 200 and exactly `{"status":"ok"}`. Three mobile
+Playwright tests passed against the local production builds, including
+session handling, reconnect, stored Ask answers, duplicate chat events
+and plain-text rendering. The duplicate payload was injected in-browser.
+
+- M4 tests covered concurrent picks, lock races, scoring and voiding.
+  Broader tie ordering and cycle transitions need additional coverage.
+- M5 real Redis admitted five of nine simultaneous attempts. Four received
+  429. Mock decisions, outages, approved history and socket IDs were tested.
+  Exact expiry boundary and production moderation remain unverified.
+- M6 mocked generation, invalid lines, recovery, timeout, quota failures and
+  database-grounded answers passed. No real-provider or uptime evidence.
+- Mixed load over 125 seconds delivered 2,750/2,750 balls across 55 local
+  clients, including 20 replays on five reconnects. Live p95 was 103.66 ms
+  and maximum 115.67 ms. No late, missing, duplicate or out-of-order client
+  deliveries. The same test received leaderboard, commentary and chat
+  updates with 1.1-second mock provider delay. Public WSS remains pending.
