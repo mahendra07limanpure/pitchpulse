@@ -1,3 +1,4 @@
+import { settle } from "./predictions.js";
 import type { PrismaClient, Ball } from "@prisma/client";
 import { ballSchema, eventSchema, matchSchema } from "@pitchpulse/shared";
 import type { Config } from "./config.js";
@@ -160,6 +161,7 @@ export async function deliver(
       },
     });
 
+    await settle(t, i, ball.over, ball.isLegal && ball.ballNumber === 6, ended);
     const interval = env.SIMULATOR_INTERVAL_MS;
     const next = new Date(
       Math.max(

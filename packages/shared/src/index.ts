@@ -87,3 +87,27 @@ export function isHealthy(data: unknown) {
     data.status === healthResponse.status
   );
 }
+export const buckets = ["0-5", "6-10", "11+"] as const;
+export const predictionInput = z.object({
+  innings: z.int().min(1).max(2),
+  over: z.int().min(1).max(20),
+  bucket: z.enum(buckets),
+  matchCycle: z.int().positive().optional(),
+});
+export const ranking = z.object({
+  rank: z.int(),
+  userId: z.string(),
+  name: z.string(),
+  points: z.int(),
+  accuracy: z.number(),
+});
+export const updateSchema = z.discriminatedUnion("type", [
+  z.object({
+    type: z.literal("leaderboard"),
+    matchId: z.string(),
+    matchCycle: z.int(),
+    leaderboard: z.array(ranking),
+  }),
+]);
+export type Update = z.infer<typeof updateSchema>;
+export type Ranking = z.infer<typeof ranking>;

@@ -262,3 +262,39 @@ body {
     }
   }
 }
+.panels {
+  display: grid;
+  gap: 24px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr));
+  overflow-wrap: anywhere;
+}
+.panels p {
+  margin: 0.5rem 0;
+  font-size: 0.94rem;
+}
+.panels a,
+.panels label {
+  color: #bafb56;
+}
+.panels button {
+  padding: 10px 14px;
+  border: 1px solid #bafb56;
+  border-radius: 12px;
+  color: #bafb56;
+  margin: 6px 5px 4px 0;
+}
+.panels button:hover:enabled {
+  background: #bafb56;
+  color: #07172c;
+}
+.panels button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.panels input {
+  background: #07172c;
+  border: 1px solid #72839a;
+  border-radius: 10px;
+  width: 100%;
+  padding: 12px;
+}

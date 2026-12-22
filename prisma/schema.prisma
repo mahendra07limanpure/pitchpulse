@@ -12,16 +12,18 @@ enum Role {
 }
 
 model User {
-  id           String   @id @default(uuid()) @db.Uuid
-  name         String   @db.VarChar(80)
-  email        String   @unique @db.VarChar(254)
+  predictions  Prediction[]
+  id           String       @id @default(uuid()) @db.Uuid
+  name         String       @db.VarChar(80)
+  email        String       @unique @db.VarChar(254)
   passwordHash String
-  role         Role     @default(FAN)
-  createdAt    DateTime @default(now()) @db.Timestamptz(3)
-  updatedAt    DateTime @updatedAt @db.Timestamptz(3)
+  role         Role         @default(FAN)
+  createdAt    DateTime     @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime     @updatedAt @db.Timestamptz(3)
 }
 
 model Match {
+  predictions       Prediction[]
   id                String        @id
   name              String
   status            String        @default("LIVE")
@@ -54,26 +56,27 @@ model Player {
 }
 
 model Innings {
-  id              String    @id @default(uuid())
+  predictions     Prediction[]
+  id              String       @id @default(uuid())
   matchId         String
-  match           Match     @relation(fields: [matchId], references: [id])
+  match           Match        @relation(fields: [matchId], references: [id])
   matchCycle      Int
   inningsNumber   Int
   battingTeam     String
   bowlingTeam     String
-  totalRuns       Int       @default(0)
-  wickets         Int       @default(0)
-  legalBalls      Int       @default(0)
+  totalRuns       Int          @default(0)
+  wickets         Int          @default(0)
+  legalBalls      Int          @default(0)
   strikerId       String
   nonStrikerId    String
   currentBowlerId String
-  freeHit         Boolean   @default(false)
+  freeHit         Boolean      @default(false)
   targetRuns      Int?
   startSequence   Int
   endSequence     Int?
-  status          String    @default("LIVE")
-  startedAt       DateTime  @default(now()) @db.Timestamptz(3)
-  completedAt     DateTime? @db.Timestamptz(3)
+  status          String       @default("LIVE")
+  startedAt       DateTime     @default(now()) @db.Timestamptz(3)
+  completedAt     DateTime?    @db.Timestamptz(3)
   balls           Ball[]
 
   @@unique([matchId, matchCycle, inningsNumber])
@@ -116,7 +119,7 @@ model OutboxEvent {
   eventType     String
   matchId       String
   match         Match     @relation(fields: [matchId], references: [id])
-  seq           Int
+  seq           Int?
   payload       Json
   status        String    @default("PENDING")
   retryCount    Int       @default(0)
@@ -129,4 +132,34 @@ model OutboxEvent {
 
   @@index([status, nextAttemptAt])
   @@index([matchId, seq])
+}
+
+enum PredictionStatus {
+  SUBMITTED
+  LOCKED
+  SCORED
+  VOID
+}
+
+model Prediction {
+  id         String           @id @default(uuid())
+  userId     String           @db.Uuid
+  user       User             @relation(fields: [userId], references: [id])
+  matchId    String
+  match      Match            @relation(fields: [matchId], references: [id])
+  inningsId  String
+  innings    Innings          @relation(fields: [inningsId], references: [id])
+  matchCycle Int
+  over       Int
+  bucket     String
+  status     PredictionStatus @default(SUBMITTED)
+  points     Int              @default(0)
+  actualRuns Int?
+  createdAt  DateTime         @default(now()) @db.Timestamptz(3)
+  updatedAt  DateTime         @updatedAt @db.Timestamptz(3)
+  scoredAt   DateTime?        @db.Timestamptz(3)
+
+  @@unique([userId, inningsId, over])
+  @@index([matchId, matchCycle, status])
+  @@index([inningsId, over, status])
 }

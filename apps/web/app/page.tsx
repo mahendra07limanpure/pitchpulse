@@ -1,4 +1,5 @@
 "use client";
+import { Predictions } from "./predictions";
 import { useState } from "react";
 import type { Delivery } from "@pitchpulse/shared";
 import { SessionNav } from "./session-nav";
@@ -100,6 +101,7 @@ export default function Home() {
               Previous result · {m.result}
             </p>
           )}
+          <Predictions match={m} status={status} />
           <section className="feed">
             <h2>Recent deliveries</h2>
             <div className="flex flex-wrap gap-2 py-4">

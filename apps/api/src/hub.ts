@@ -60,6 +60,7 @@ export function attachHub(
   });
   const publish: Publish = async (key, event, signal) => {
     signal.throwIfAborted();
+    if (event.type !== "ball") throw Error("Expected ball");
     if (
       !room.size ||
       stopped ||
@@ -72,6 +73,33 @@ export function attachHub(
     metrics.broadcasts++;
   };
   const lane = dispatcher(db, matchId, publish, log, () => metrics.failures++);
+  const updates = dispatcher(
+    db,
+    matchId,
+    async (key, event, signal) => {
+      signal.throwIfAborted();
+      if (
+        stopped ||
+        event.type === "ball" ||
+        event.matchId !== matchId ||
+        !room.size
+      )
+        throw Error("Invalid update");
+      const wire = JSON.stringify({ ...event, eventId: key });
+      for (const peer of room)
+        if (peer.ws.protocol === "pitchpulse.v1") {
+          if (
+            peer.ws.bufferedAmount + Buffer.byteLength(wire) >
+            env.WS_BUFFER_BYTES
+          )
+            peer.ws.terminate();
+          else if (peer.ws.readyState === 1) peer.ws.send(wire);
+        }
+    },
+    log,
+    () => metrics.failures++,
+    true,
+  );
   const heartbeat = setInterval(() => {
     for (const peer of room) peer.heartbeat();
   }, env.WS_HEARTBEAT_MS);
@@ -110,6 +138,8 @@ export function attachHub(
           "WebSocket delivery",
         );
       }
+      if (room.size)
+        void updates.dispatchNext().catch(() => metrics.failures++);
       if (room.size && (await lane.dispatchNext())) delay = 0;
     } catch {
       metrics.failures++;
@@ -131,7 +161,7 @@ export function attachHub(
       clearTimeout(timer);
       for (const peer of room) peer.ws.terminate();
       hub.close();
-      await Promise.all([lane.stop(), active]);
+      await Promise.all([lane.stop(), updates.stop(), active]);
     },
   };
 }

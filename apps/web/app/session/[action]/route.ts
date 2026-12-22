@@ -13,7 +13,15 @@ async function session(req: NextRequest, { params }: Context) {
       req.headers.get("content-type")?.split(";")[0] !== "application/json")
   )
     return reply({}, 403);
-  if (write ? !["login", "signup", "logout"].includes(action) : action !== "me")
+  const feature =
+    ["predictions", "leaderboard", "predictions/me"].includes(
+      action === "mine" ? "predictions/me" : action,
+    ) &&
+    (!write || action === "predictions");
+  if (
+    !feature &&
+    (write ? !["login", "signup", "logout"].includes(action) : action !== "me")
+  )
     return reply({}, 404);
   if (action === "logout") {
     const res = reply({});
@@ -21,27 +29,36 @@ async function session(req: NextRequest, { params }: Context) {
     return res;
   }
   const token = req.cookies.get(cookie)?.value;
-  if (!write && !token) return reply({}, 401);
+  if ((!write || feature) && !token && action !== "leaderboard")
+    return reply({}, 401);
   if (write && Number(req.headers.get("content-length") ?? Infinity) > 16384)
     return reply({}, 413);
   try {
     const api = await fetch(
       (process.env.INTERNAL_API_URL || process.env.NEXT_PUBLIC_API_URL) +
-        "/api/auth/" +
-        action,
+        (feature
+          ? "/api/matches/demo/" +
+            (action === "mine" ? "predictions/me" : action)
+          : "/api/auth/" + action),
       {
         method: req.method,
         redirect: "error",
         cache: "no-store",
         signal: AbortSignal.timeout(8000),
-        headers: write
-          ? { "Content-Type": "application/json" }
-          : { Authorization: "Bearer " + token },
+        headers: feature
+          ? {
+              "Content-Type": "application/json",
+              ...(token ? { Authorization: "Bearer " + token } : {}),
+            }
+          : write
+            ? { "Content-Type": "application/json" }
+            : { Authorization: "Bearer " + token },
         body: write ? await req.text() : undefined,
       },
     );
     const data = await api.json();
     if (!api.ok) return reply({ error: data.error }, api.status);
+    if (feature) return reply(data, api.status);
     const { id, name, email, role } = data.user;
     const res = reply({ user: { id, name, email, role } }, api.status);
     if (write)

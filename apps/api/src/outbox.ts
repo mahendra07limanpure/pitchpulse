@@ -1,11 +1,16 @@
 import type { PrismaClient } from "@prisma/client";
 import { randomUUID } from "node:crypto";
-import { eventSchema, type CricketEvent } from "@pitchpulse/shared";
+import {
+  updateSchema,
+  type Update,
+  eventSchema,
+  type CricketEvent,
+} from "@pitchpulse/shared";
 import type { Logger } from "pino";
 
 export type Publish = (
   key: string,
-  payload: CricketEvent,
+  payload: CricketEvent | Update,
   signal: AbortSignal,
 ) => Promise<void>;
 // One ordered lane per match. Acknowledge only once the transport accepts the event.
@@ -15,6 +20,7 @@ export function dispatcher(
   publish: Publish,
   log: Logger,
   failed?: () => void,
+  aux = false,
 ) {
   let active: Promise<boolean> | undefined;
   const shutdown = new AbortController();
@@ -22,8 +28,12 @@ export function dispatcher(
     const leaseToken = randomUUID();
     const row = await db.$transaction(async (t) => {
       const head = await t.outboxEvent.findFirst({
-        where: { matchId, status: { not: "PUBLISHED" } },
-        orderBy: { seq: "asc" },
+        where: {
+          matchId,
+          seq: aux ? null : { not: null },
+          status: { not: "PUBLISHED" },
+        },
+        orderBy: aux ? [{ createdAt: "asc" }, { id: "asc" }] : { seq: "asc" },
       });
       if (!head) return;
       const [{ now }] = await t.$queryRaw<
@@ -53,7 +63,11 @@ export function dispatcher(
         AbortSignal.timeout(10000),
       ]);
       signal.throwIfAborted();
-      await publish(row.eventKey, eventSchema.parse(row.payload), signal);
+      await publish(
+        row.eventKey,
+        (aux ? updateSchema : eventSchema).parse(row.payload),
+        signal,
+      );
       const ack = await db.outboxEvent.updateMany({
         where,
         data: {

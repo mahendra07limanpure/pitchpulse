@@ -1,3 +1,4 @@
+import { predictions } from "./predictions.js";
 import { Router } from "express";
 import { once } from "node:events";
 import { sequence, matchSchema } from "@pitchpulse/shared";
@@ -12,6 +13,7 @@ export function matchRouter(env: Config, db: PrismaClient) {
     res.set("Cache-Control", "no-store");
     next();
   });
+  r.use(predictions(env, db));
   r.get("/", async (_req, res) => {
     const rows = await db.$transaction(
       (t) =>

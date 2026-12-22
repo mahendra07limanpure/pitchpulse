@@ -1,4 +1,5 @@
 "use client";
+import { updateSchema } from "@pitchpulse/shared";
 import { useEffect, useState } from "react";
 import {
   matchesSchema,
@@ -97,6 +98,14 @@ export function useMatch(depth: number) {
               if (message.seq !== cursor) throw Error();
               attempt = 0;
               setStatus("Live");
+              return;
+            }
+            if (message.type !== "ball") {
+              const update = updateSchema.safeParse(message);
+              if (update.success && update.data.matchId === "demo")
+                window.dispatchEvent(
+                  new CustomEvent("pitch-update", { detail: update.data }),
+                );
               return;
             }
             const delivery = eventSchema.parse(message);
