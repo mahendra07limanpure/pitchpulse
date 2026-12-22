@@ -97,27 +97,28 @@ The simulation route remains scheduled for Phase 2.
 
 Evaluation: 12 points.
 
-- [ ] Create match model.
-- [ ] Create innings model.
-- [ ] Create player model.
-- [ ] Create ball model.
-- [ ] Implement sequence allocation.
-- [ ] Implement cricket scoring.
-- [ ] Implement legal delivery counting.
-- [ ] Implement extras.
-- [ ] Implement wickets.
-- [ ] Implement strike rotation.
-- [ ] Implement innings transitions.
-- [ ] Implement match looping.
-- [ ] Create demo match.
-- [ ] Implement continuous simulator with configurable drift budget and simulated labels.
-- [ ] Coordinate automatic and admin delivery using a transaction lock and nextDeliveryAt.
-- [ ] Persist snapshots, REST lastSequence and outbox atomically.
-- [ ] Test seeded runs, competing callers, failures, restart and duplicate publication.
+- [x] Create match model.
+- [x] Create innings model.
+- [x] Create player model.
+- [x] Create ball model.
+- [x] Implement sequence allocation.
+- [x] Implement cricket scoring.
+- [x] Implement legal delivery counting.
+- [x] Implement extras.
+- [x] Implement wickets.
+- [x] Implement strike rotation.
+- [x] Implement innings transitions.
+- [x] Implement match looping.
+- [x] Create demo match.
+- [x] Implement continuous simulator with configurable drift budget and simulated labels.
+- [x] Coordinate automatic and admin delivery using a transaction lock and nextDeliveryAt.
+- [x] Persist snapshots, REST lastSequence and outbox atomically.
+- [x] Test seeded runs, competing callers, failures, restart and duplicate publication.
+- [x] Verify local cadence and process restart recovery.
 - [ ] Verify deployed cadence and restart recovery.
-- [ ] Implement match endpoints.
-- [ ] Implement ball replay endpoint.
-- [ ] Write cricket engine unit tests.
+- [x] Implement match endpoints.
+- [x] Implement ball replay endpoint.
+- [x] Write cricket engine unit tests.
 
 ## Phase 3 - Real-Time Infrastructure
 

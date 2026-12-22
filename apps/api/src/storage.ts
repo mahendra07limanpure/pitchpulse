@@ -3,10 +3,14 @@ import { PrismaPg } from "@prisma/adapter-pg";
 import { Redis } from "ioredis";
 import type { Config } from "./config.js";
 export function storage(env: Config) {
+  const schema =
+    new URL(env.DATABASE_URL).searchParams.get("schema") ?? "public";
+  if (!/^[a-z_][a-z0-9_]*$/.test(schema)) throw Error("Invalid schema");
   const db = new PrismaClient({
     adapter: new PrismaPg(
       {
         connectionString: env.DATABASE_URL,
+        options: "-c search_path=" + schema,
         connectionTimeoutMillis: 4000,
       },
       {

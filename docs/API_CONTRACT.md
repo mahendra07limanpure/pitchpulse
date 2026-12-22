@@ -413,5 +413,24 @@ Tests must verify:
 - Apply the chat limit per authenticated user in a rolling window.
   Proposed moderation outage response is 503 without saving or sending.
 - Admin simulation respects the same due time as automatic generation.
-  Proposed early request response is 409 without advancing the sequence.
-  Confirm this convention before implementing the endpoint.
+  Early request response is 409 without advancing the sequence.
+
+## 18. Implemented Phase 2 REST behavior
+
+GET /api/matches returns a public repeatable-read matches snapshot.
+Both simulated and isSimulated are true. Includes team names, striker,
+nonStriker, bowler, freeHit, targetRuns, result, nested score, innings
+identity, startSequence and lastSequence. A terminal delivery retains
+the previous final score when the snapshot already shows a new innings.
+
+GET /api/matches/demo/balls?since=0 streams all history in ascending
+order in one balls array. With since=120 and watermark 120 or less,
+the response is {"balls":[]}. Reads use batches of 256 through a fixed
+watermark. Missing or invalid nonnegative integer cursor returns 400.
+Unknown match returns 404. Each delivery includes bat runs, extras,
+legality, player IDs, score, cycle, innings and simulated flag.
+
+POST /api/matches/demo/simulate requires an ADMIN bearer token and no
+body. Responses are 200 with {"ball":{...}} when due, 401 for missing
+or invalid credentials, 403 for FAN, 404 for unknown match and 409
+when early. There is no scheduling override.

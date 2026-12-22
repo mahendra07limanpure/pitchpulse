@@ -140,7 +140,9 @@ test("admin script is idempotent and refuses promotion, role checked per request
   ).rejects.toThrow("Cannot promote");
   await provision(db, admin);
   await provision(db, admin);
-  expect(await db.user.count({ where: { role: "ADMIN" } })).toBe(1);
+  expect(
+    await db.user.count({ where: { role: "ADMIN", email: admin.ADMIN_EMAIL } }),
+  ).toBe(1);
   const path = "/api/auth/test-admin";
   await api
     .get(path)

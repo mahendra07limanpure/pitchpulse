@@ -19,12 +19,12 @@ checks such as health status 200 reflect PitchPulse conventions.
 | GET /api/health | API health | Assert 200 and exact {"status":"ok"} | Verified locally — foundation.test.ts |
 | M1 POST /api/auth/signup {email,password,name} | Auth, User | Assert token and user, forced FAN despite supplied role, no hash | Verified locally |
 | M1 POST /api/auth/login {email,password} | Auth | Assert token and user, reject bad credentials | Verified locally |
-| M1 Bearer auth and server roles, POST /api/matches/:id/simulate admin only | Auth, simulator | Missing or invalid token, fan denial, admin allowed when due | Middleware verified locally, simulation pending Phase 2 |
-| GET /api/matches and always-live demo | Matches, simulator | Find demo on startup, after restart and across loops | Pending |
-| At least one ball every three seconds forever | Scheduler | Measure maximum live gap over multiple cycles, test competing processes | Pending |
-| M2 Persist every sequenced delivery | Engine, Ball, outbox | Compare committed history after restart, rollback, loop and retry | Pending |
-| M2 Accurate runs, wickets, overs and run rate after each ball | Engine, scoreboard | Seeded fixtures for extras, wickets, six legal balls, zero legal balls and transitions | Pending |
-| GET /api/matches/:id/balls?since=<seq> | Replay repository | Assert balls array contains all and only later rows ascending across cycles | Pending |
+| M1 Bearer auth and server roles, POST /api/matches/:id/simulate admin only | Auth, simulator | Missing or invalid token, fan denial, admin allowed when due | Verified locally |
+| GET /api/matches and always-live demo | Matches, simulator | Find demo on startup, after restart and across loops | Verified locally |
+| At least one ball every three seconds forever | Scheduler | Measure maximum gap across competing schedulers | Local sample only, deployment pending |
+| M2 Persist every sequenced delivery | Engine, Ball, outbox | Compare committed history after restart, rollback, loop and retry | Verified locally |
+| M2 Accurate runs, wickets, overs and run rate after each ball | Engine, scoreboard | Seeded fixtures for extras, wickets, six legal balls, zero legal balls and transitions | Verified locally |
+| GET /api/matches/:id/balls?since=<seq> | Replay repository | Assert balls array contains all and only later rows ascending across cycles | Verified locally |
 | M3 /ws?matchId=<id>&since=<seq> | Native ws hub | Assert JSON type ball, increasing integer seq and match isolation | Pending |
 | M3 Every fan within one second, 50 clients | Hub, load harness | Compare each client's sequence log with committed balls, check maximum latency, gaps, duplicates and inversions | Pending |
 | M3 Missed balls in order before live | Hub, web cursor | Disconnect clients during load, reconnect from contiguous seq, inject writes during buffer drain and lost notifications | Pending |
@@ -69,6 +69,21 @@ checks such as health status 200 reflect PitchPulse conventions.
 | Verify locked repo and deployment links before Dec 27, 2026 23:59 IST | Confirm both publicly, require approval before publication or submission | Pending |
 
 ## Evidence rules
+
+### Phase 2 local evidence
+
+Windows, December 21, 2026. Two schedulers with independent Prisma pools
+competed on one isolated PostgreSQL match for 122 seconds at 2500 ms.
+49 committed deliveries, 48 intervals. Mean 2497.86 ms, minimum 2394.75 ms,
+maximum 2520.84 ms. Zero over 3000 ms, gaps, duplicates or transaction
+errors. Successful calls averaged 20.44 ms (10.77–82.65 ms). 49 pending
+events. Timing used performance.now() after transaction resolution.
+
+41 Vitest and three Edge tests passed. Competing admin and scheduler
+calls yielded one 200 and three 409s. An event key conflict rolled back
+the delivery. Two compiled API processes returned history [1] then [1,2].
+A deterministic tie preserved history across cycles. Mobile polling
+recovered after request blocking. Compose and hosted CI remain pending.
 
 ### Phase 1 local evidence
 

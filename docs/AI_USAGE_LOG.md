@@ -11,3 +11,11 @@ No continuous commentary, moderation or match Q&A provider is enabled.
 
 Append actual assistance, review and test outcomes as work proceeds.
 No claims of human review, external release or historical commits are implied.
+
+
+### 2026-12-21 — Phase 2
+
+OpenAI Codex implemented the cricket engine, migration, outbox, REST
+routes, match centre and tests. Measured competing schedulers and restart
+recovery. Scoped the administrator count assertion to its own fixture after
+parallel tests created two different admins. No in-product AI was enabled.

@@ -1,8 +1,22 @@
+import { defaults, weights } from "./cricket.js";
 import { z } from "zod";
 const http = z
   .url({ protocol: /^https?$/ })
   .refine((s) => URL.parse(s)?.origin === s);
 const schema = z.object({
+  SIMULATOR_ENABLED: z.enum(["true", "false"]).default("true"),
+  SIMULATOR_INTERVAL_MS: z.coerce
+    .number()
+    .int()
+    .min(1000)
+    .max(2750)
+    .default(2500),
+  SIMULATOR_MATCH_ID: z.literal("demo").default("demo"),
+  SIMULATOR_WEIGHTS: z
+    .string()
+    .transform((s) => s.split(",").map(Number))
+    .pipe(weights)
+    .default(defaults),
   JWT_SECRET: z
     .string()
     .regex(/^[a-f0-9]{64,128}$/i)

@@ -12,8 +12,8 @@ Currently under development.
 
 PitchPulse is our implementation of the [Krikbuzz Live hackathon problem](docs/PROBLEM_STATEMENT.md).
 
-The planned always-live match `demo` is simulated. All generated matches
-will be labeled as simulations in the UI and match metadata.
+The always-live match `demo` is simulated. All generated matches
+are labeled as simulations in the UI and match metadata.
 
 ## Vision
 
@@ -31,7 +31,7 @@ and fan engagement.
 
 - [ ] Real-time scoreboard
 - [ ] Ball-by-ball commentary
-- [ ] Always-live cricket simulator
+- [x] Always-live cricket simulator (local)
 - [ ] Accurate cricket statistics
 - [ ] Automatic reconnect
 - [ ] Missed-ball recovery
@@ -114,10 +114,18 @@ with each feature. See the matrix for evidence and outstanding work.
     ├── README.md
     └── docker-compose.yml
 
-Phases 0 and 1 include signup, login, logout, session restoration,
+Phases 0–2 include signup, login, logout, session restoration,
 server role checks, the responsive status page, Express health API,
-shared health contract and database startup probes. Match features,
-the simulator, AI and WebSockets are future phases.
+shared health contract and database startup probes. The match centre polls REST every
+two seconds after refresh. WebSockets and AI are future phases. Events
+remain pending until a real publisher exists.
+
+After pulling Phase 2 run npm ci, npm run db:migrate and npm run db:generate
+before npm run dev. Existing .env files use defaults for SIMULATOR_ENABLED
+(true), SIMULATOR_INTERVAL_MS (2500, range 1000–2750), SIMULATOR_MATCH_ID
+(demo) and SIMULATOR_WEIGHTS (nine comma-separated probabilities in the
+order in .env.example, summing to one). Set SIMULATOR_ENABLED=false for
+manual admin testing. Due-time checks still apply.
 
 ## Getting Started
 

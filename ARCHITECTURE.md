@@ -617,3 +617,36 @@ headers are ignored. Browser users sharing one Next server also share
 its API quota. Before public load, tune limits and consider verified edge
 limits per client. Never enable blanket proxy trust. Redis errors fail
 closed with 503, with reconnect attempts. No chat limiter exists yet.
+
+
+## 20. Phase 2 implementation
+
+Transaction advisory locking serializes first creation of demo, 22
+simulated Players and the first Innings. Restart preserves progress.
+Ball references Innings by ID, match, cycle and innings number and has
+a unique match/sequence index. Lineup IDs are engine-managed strings.
+
+India bats first. Five bowlers rotate for at most four overs each.
+Bowled is the only dismissal. Wides and no-balls add one extra without
+bat runs. A no-ball awards a free hit until a legal delivery, suppressing
+bowled as a dot. Odd runs swap strike and six legal deliveries swap ends.
+Chases stop at first-innings runs plus one, retaining full boundary awards.
+Ten wickets or 120 legal balls end an innings. Ties stand. The final
+result remains on Match while the next cycle opens immediately. No
+run-outs, byes, weather, super overs or external statistics.
+
+Both triggers lock Match FOR UPDATE before checking PostgreSQL time.
+Next deadline is the later of the previous deadline plus interval and
+current generation time plus interval minus 50 ms. Ticks never overlap.
+Failures retry after one second. Outages and stalls may exceed three
+seconds. Missed ticks never produce bursts. One transaction advances
+Match and Innings, saves Ball with JSON score, creates any successor
+and inserts OutboxEvent keyed ball:<matchId>:<seq>.
+
+The pull dispatcher claims the oldest unpublished match event via a
+conditional update, 15-second lease and token-guarded acknowledgement.
+Backoff is 250 ms to 60 seconds. Publishers must honor shutdown and
+10-second abort signals and deduplicate keys. No transport runs yet.
+At 2500 ms expect 34,560 balls and as many events per day, about
+12.6 million of each annually. No automatic deletion. See the
+[local timing report](docs/REQUIREMENTS_MATRIX.md).

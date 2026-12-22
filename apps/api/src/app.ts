@@ -41,10 +41,12 @@ export function createApp(
   origins: string[],
   log = createLogger(),
   auth?: Router,
+  matches?: Router,
 ) {
   const app = express();
   app.use(helmet(), cors({ origin: origins }), express.json({ limit: "16kb" }));
   app.get(healthPath, (_req, res) => res.status(200).json(healthResponse));
+  if (matches) app.use("/api/matches", matches);
   if (auth) app.use("/api/auth", auth);
   app.use((_req, res) => {
     res

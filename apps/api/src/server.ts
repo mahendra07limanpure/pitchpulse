@@ -1,3 +1,5 @@
+import { initialize, schedule } from "./simulation.js";
+import { matchRouter } from "./matches.js";
 import { authRouter } from "./auth.js";
 import { createServer } from "node:http";
 import { createApp, createLogger } from "./app.js";
@@ -7,8 +9,14 @@ const log = createLogger();
 const env = config(process.env);
 const services = storage(env);
 const server = createServer(
-  createApp(env.CORS_ORIGINS, log, await authRouter(env, services)),
+  createApp(
+    env.CORS_ORIGINS,
+    log,
+    await authRouter(env, services),
+    matchRouter(env, services.db),
+  ),
 );
+let halt: (() => Promise<void>) | undefined;
 let closing = false;
 async function stop() {
   if (closing) return;
@@ -16,6 +24,7 @@ async function stop() {
   const timeout = setTimeout(() => process.exit(1), 10000).unref();
   if (server.listening)
     await new Promise<void>((resolve) => server.close(() => resolve()));
+  await halt?.();
   await services.close();
   clearTimeout(timeout);
   log.info("Shutdown complete");
@@ -31,8 +40,13 @@ server.on("error", () => void fail());
 try {
   const result = await services.probe();
   if (result.postgres !== 1 || result.redis !== "PONG") throw Error();
+  await initialize(services.db);
   if (!closing)
-    server.listen(env.PORT, () => log.info({ port: env.PORT }, "API ready"));
+    server.listen(env.PORT, () => {
+      if (!closing && env.SIMULATOR_ENABLED === "true")
+        halt = schedule(services.db, env, log);
+      log.info({ port: env.PORT }, "API ready");
+    });
 } catch {
   await fail();
 }

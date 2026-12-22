@@ -20,3 +20,113 @@ model User {
   createdAt    DateTime @default(now()) @db.Timestamptz(3)
   updatedAt    DateTime @updatedAt @db.Timestamptz(3)
 }
+
+model Match {
+  id                String        @id
+  name              String
+  status            String        @default("LIVE")
+  teamA             String
+  teamB             String
+  currentMatchCycle Int           @default(1)
+  currentInnings    Int           @default(1)
+  lastSequence      Int           @default(0)
+  oversPerInnings   Int           @default(20)
+  nextDeliveryAt    DateTime      @default(now()) @db.Timestamptz(3)
+  lastDeliveryAt    DateTime?     @db.Timestamptz(3)
+  result            String?
+  createdAt         DateTime      @default(now()) @db.Timestamptz(3)
+  updatedAt         DateTime      @updatedAt @db.Timestamptz(3)
+  players           Player[]
+  innings           Innings[]
+  events            OutboxEvent[]
+}
+
+model Player {
+  id           String @id
+  matchId      String
+  match        Match  @relation(fields: [matchId], references: [id])
+  name         String
+  team         String
+  battingOrder Int
+  role         String
+
+  @@unique([matchId, team, battingOrder])
+}
+
+model Innings {
+  id              String    @id @default(uuid())
+  matchId         String
+  match           Match     @relation(fields: [matchId], references: [id])
+  matchCycle      Int
+  inningsNumber   Int
+  battingTeam     String
+  bowlingTeam     String
+  totalRuns       Int       @default(0)
+  wickets         Int       @default(0)
+  legalBalls      Int       @default(0)
+  strikerId       String
+  nonStrikerId    String
+  currentBowlerId String
+  freeHit         Boolean   @default(false)
+  targetRuns      Int?
+  startSequence   Int
+  endSequence     Int?
+  status          String    @default("LIVE")
+  startedAt       DateTime  @default(now()) @db.Timestamptz(3)
+  completedAt     DateTime? @db.Timestamptz(3)
+  balls           Ball[]
+
+  @@unique([matchId, matchCycle, inningsNumber])
+  @@unique([id, matchId, matchCycle, inningsNumber])
+}
+
+model Ball {
+  id                String   @id @default(uuid())
+  matchId           String
+  inningsId         String
+  matchCycle        Int
+  inningsNumber     Int
+  innings           Innings  @relation(fields: [inningsId, matchId, matchCycle, inningsNumber], references: [id, matchId, matchCycle, inningsNumber])
+  seq               Int
+  over              Int
+  ballNumber        Int
+  strikerId         String
+  nonStrikerId      String
+  bowlerId          String
+  batsmanRuns       Int
+  extraRuns         Int
+  extraType         String?
+  totalRuns         Int
+  isLegal           Boolean
+  isWicket          Boolean
+  dismissedPlayerId String?
+  dismissalType     String?
+  score             Json
+  commentaryStatus  String   @default("PENDING")
+  commentary        String?
+  createdAt         DateTime @default(now()) @db.Timestamptz(3)
+
+  @@unique([matchId, seq])
+  @@index([inningsId, over, seq])
+}
+
+model OutboxEvent {
+  id            String    @id @default(uuid())
+  eventKey      String    @unique
+  eventType     String
+  matchId       String
+  match         Match     @relation(fields: [matchId], references: [id])
+  seq           Int
+  payload       Json
+  status        String    @default("PENDING")
+  retryCount    Int       @default(0)
+  nextAttemptAt DateTime  @default(now()) @db.Timestamptz(3)
+  leaseToken    String?
+  leaseUntil    DateTime? @db.Timestamptz(3)
+  publishedAt   DateTime? @db.Timestamptz(3)
+  createdAt     DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime  @updatedAt @db.Timestamptz(3)
+
+  @@index([status, nextAttemptAt])
+  @@index([matchId, seq])
+}
