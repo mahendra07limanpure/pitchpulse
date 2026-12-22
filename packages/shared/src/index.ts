@@ -59,7 +59,15 @@ export const ballSchema = z.object({
   nonStrikerId: z.string(),
   bowlerId: z.string(),
 });
-export const eventSchema = ballSchema.extend({ type: z.literal("ball") });
+export const eventSchema = ballSchema.extend({
+  type: z.literal("ball"),
+  match: matchSchema.optional(),
+  createdAt: z.string().optional(),
+  commentaryStatus: z.string().optional(),
+  totalRuns: z.int().optional(),
+  batsman: z.string().optional(),
+  bowler: z.string().optional(),
+});
 export const matchesSchema = z.object({ matches: z.array(matchSchema) });
 export const historySchema = z.object({ balls: z.array(ballSchema) });
 export type CricketEvent = z.infer<typeof eventSchema>;

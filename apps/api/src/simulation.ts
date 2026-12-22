@@ -1,7 +1,7 @@
 import type { PrismaClient, Ball } from "@prisma/client";
-import { ballSchema, eventSchema } from "@pitchpulse/shared";
+import { ballSchema, eventSchema, matchSchema } from "@pitchpulse/shared";
 import type { Config } from "./config.js";
-import { play, draw } from "./cricket.js";
+import { score, play, draw } from "./cricket.js";
 const teams = ["India", "Australia"];
 const lineup = (team: string) =>
   Array.from({ length: 11 }, (_, i) => team + "-" + (i + 1));
@@ -57,6 +57,19 @@ export const view = (b: Ball) =>
     innings: b.inningsNumber,
     runs: b.totalRuns,
   });
+const name = (id: string) => players.find((p) => p.id === id)?.name ?? id;
+export function eventFor(b: Ball) {
+  return eventSchema.parse({
+    ...view(b),
+    type: "ball",
+    totalRuns: b.totalRuns,
+    match: (b.score as Record<string, unknown>).match,
+    createdAt: b.createdAt.toISOString(),
+    commentaryStatus: b.commentaryStatus,
+    batsman: name(b.strikerId),
+    bowler: name(b.bowlerId),
+  });
+}
 export async function deliver(
   db: PrismaClient,
   env: Config,
@@ -90,17 +103,6 @@ export async function deliver(
       lineup(i.battingTeam),
       lineup(i.bowlingTeam).slice(6),
     );
-    const saved = await t.ball.create({
-      data: {
-        ...ball,
-        matchId: id,
-        inningsId: i.id,
-        inningsNumber: i.inningsNumber,
-        matchCycle: i.matchCycle,
-        seq,
-        createdAt: now,
-      },
-    });
     await t.innings.update({
       where: { id: i.id },
       data: {
@@ -112,18 +114,52 @@ export async function deliver(
     });
     const cycle = i.matchCycle + Number(result !== null);
     const innings = ended ? (result ? 1 : 2) : i.inningsNumber;
-    if (ended)
-      await t.innings.create({
-        data: {
-          matchId: id,
-          ...opening(
-            cycle,
-            innings,
-            seq + 1,
-            result ? null : state.totalRuns + 1,
-          ),
-        },
-      });
+    const successor = ended
+      ? await t.innings.create({
+          data: {
+            matchId: id,
+            ...opening(
+              cycle,
+              innings,
+              seq + 1,
+              result ? null : state.totalRuns + 1,
+            ),
+          },
+        })
+      : null;
+    const current = successor ?? { ...i, ...state };
+    const match = matchSchema.parse({
+      ...m,
+      simulated: true,
+      isSimulated: true,
+      matchCycle: cycle,
+      innings,
+      inningsId: current.id,
+      score: score(current.totalRuns, current.wickets, current.legalBalls),
+      lastSequence: seq,
+      targetRuns: current.targetRuns,
+      battingTeam: current.battingTeam,
+      bowlingTeam: current.bowlingTeam,
+      striker: name(current.strikerId),
+      nonStriker: name(current.nonStrikerId),
+      bowler: name(current.currentBowlerId),
+      freeHit: current.freeHit,
+      startSequence: current.startSequence,
+      result: result ?? m.result,
+    });
+    const saved = await t.ball.create({
+      data: {
+        ...ball,
+        score: { ...ball.score, match },
+        matchId: id,
+        inningsId: i.id,
+        inningsNumber: i.inningsNumber,
+        matchCycle: i.matchCycle,
+        seq,
+        createdAt: now,
+      },
+    });
+
     const interval = env.SIMULATOR_INTERVAL_MS;
     const next = new Date(
       Math.max(
@@ -149,7 +185,7 @@ export async function deliver(
         seq,
         eventKey: "ball:" + id + ":" + seq,
         eventType: "ball",
-        payload: eventSchema.parse({ ...delivery, type: "ball" }),
+        payload: eventFor(saved),
       },
     });
     return {

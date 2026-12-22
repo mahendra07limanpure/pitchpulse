@@ -17,6 +17,16 @@ const schema = z.object({
     .transform((s) => s.split(",").map(Number))
     .pipe(weights)
     .default(defaults),
+  WS_MAX_CONNECTIONS: z.coerce.number().int().min(1).max(10000).default(500),
+  WS_BUFFER_BYTES: z.coerce
+    .number()
+    .int()
+    .min(2048)
+    .max(8388608)
+    .default(262144),
+  WS_REPLAY_BATCH: z.coerce.number().int().min(1).max(512).default(64),
+  WS_HEARTBEAT_MS: z.coerce.number().int().min(1000).max(60000).default(15000),
+  WS_MAX_PAYLOAD: z.coerce.number().int().min(64).max(65536).default(1024),
   JWT_SECRET: z
     .string()
     .regex(/^[a-f0-9]{64,128}$/i)

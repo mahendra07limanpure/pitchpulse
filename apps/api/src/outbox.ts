@@ -8,12 +8,13 @@ export type Publish = (
   payload: CricketEvent,
   signal: AbortSignal,
 ) => Promise<void>;
-// One ordered lane per match. No transport is attached in Phase 2.
+// One ordered lane per match. Acknowledge only once the transport accepts the event.
 export function dispatcher(
   db: PrismaClient,
   matchId: string,
   publish: Publish,
   log: Logger,
+  failed?: () => void,
 ) {
   let active: Promise<boolean> | undefined;
   const shutdown = new AbortController();
@@ -64,6 +65,7 @@ export function dispatcher(
       });
       return ack.count === 1;
     } catch {
+      failed?.();
       const delay = Math.min(60000, 250 * 2 ** Math.min(8, row.retryCount));
       await db.outboxEvent.updateMany({
         where,

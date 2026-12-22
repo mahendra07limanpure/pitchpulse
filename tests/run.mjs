@@ -25,4 +25,10 @@ function run(script, ...args) {
 run("prisma/build/index.js", "migrate", "deploy");
 if (process.argv[2] === "browser")
   run("@playwright/test/cli.js", "test", "--config=tests/playwright.config.ts");
-else run("vitest/vitest.mjs", "run", "tests/contract");
+else {
+  run("vitest/vitest.mjs", "run", "tests/contract");
+  url.searchParams.set("schema", "test_" + randomBytes(8).toString("hex"));
+  process.env.DATABASE_URL = url.href;
+  run("prisma/build/index.js", "migrate", "deploy");
+  run("vitest/vitest.mjs", "run", "tests/realtime");
+}
