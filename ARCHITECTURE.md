@@ -646,7 +646,58 @@ and inserts OutboxEvent keyed ball:<matchId>:<seq>.
 The pull dispatcher claims the oldest unpublished match event via a
 conditional update, 15-second lease and token-guarded acknowledgement.
 Backoff is 250 ms to 60 seconds. Publishers must honor shutdown and
-10-second abort signals and deduplicate keys. No transport runs yet.
+10-second abort signals and deduplicate keys. Phase 3 connects the WebSocket room below.
 At 2500 ms expect 34,560 balls and as many events per day, about
 12.6 million of each annually. No automatic deletion. See the
 [local timing report](docs/REQUIREMENTS_MATRIX.md).
+
+
+## 21. Phase 3 single-instance WebSocket delivery
+
+The Express HTTP server upgrades public /ws subscriptions for the configured
+demo room. Browser origins must match the allowlist. Native clients can omit
+Origin. One bounded client registry handles this match. The ws server limits
+payloads to 1 KiB by default, caps connections at 500 and pings every 15 s.
+A missed pong terminates the peer. Shutdown stops dispatch and heartbeat,
+terminates peers and closes storage. A new upgrade is rejected during drain.
+
+The outbox dispatcher calls a replaceable Publish function. While a room
+is populated it checks the ordered head roughly every 80 ms when idle,
+then drains available records. Each event is serialized once. Publication
+means acceptance by the room, not remote receipt. On idle rooms the backlog
+remains durable. At-least-once retries may overlap recovery. Stored Ball
+score JSON now includes the active match snapshot for socket playback.
+Terminal events retain the completed innings score and carry the next
+innings state separately. Legacy balls without that extension retain
+their original score. The web client refreshes its snapshot if needed.
+
+Register each peer before querying lastSequence. A single writer fetches
+ascending pages of 64 balls through that watermark. Notifications received
+in parallel enter a sequence map. Ignore already sent or buffered keys.
+Read missing prefixes from PostgreSQL before draining later entries.
+Drain and switch to live synchronously. A shared watermark check every
+roughly 400 ms heals a lost tail even without a later event. Common tails
+use one lookup. A stalled consumer exceeding the 256 KiB socket or pending
+budget is disconnected for cursor-based recovery. Metrics every 30 seconds
+include active and closed peers, nonzero cursor connections (a resume
+proxy), offers, retries, duplicates, recoveries and backlog. Client receipt
+latency requires the instrumented load harness.
+
+The browser starts at the consistent REST watermark, ignores duplicates
+and reconnects on gaps. Jittered exponential retries cap at 15 seconds.
+A 20-second inactivity watchdog covers silent network loss. Changing
+history depth refreshes the snapshot. Healthy sockets need no REST polling.
+
+### Hosting feasibility
+
+Use an always-on Node instance with persistent PostgreSQL and Redis, TLS
+termination, upgrade forwarding and restart supervision through Jan 31,
+2027. [Render Web Services](https://render.com/docs/websocket) support
+persistent sockets, but instance replacement disconnects them. Avoid the
+[idle free tier](https://render.com/docs/free). Another option is an
+always-running Railway service with [serverless sleeping](https://docs.railway.com/deployments/serverless)
+disabled. Check account limits and funding before activation. At 34,560
+events/day and 50 clients expect 1,728,000 live messages/day, about 1.73 GB
+of payload at an assumed 1 KB each before TLS, framing and replay. PostgreSQL
+stores both the ball and event payload. Budget for indexes, history and
+idle backlog. No public deployment or cross-instance transport was tested.

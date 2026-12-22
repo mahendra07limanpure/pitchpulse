@@ -23,7 +23,8 @@ function run(script, ...args) {
   if (r.status !== 0) process.exit(r.status ?? 1);
 }
 run("prisma/build/index.js", "migrate", "deploy");
-if (process.argv[2] === "browser")
+if (process.argv[2] === "load") run("../tests/load/ws.mjs");
+else if (process.argv[2] === "browser")
   run("@playwright/test/cli.js", "test", "--config=tests/playwright.config.ts");
 else {
   run("vitest/vitest.mjs", "run", "tests/contract");

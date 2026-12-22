@@ -1,0 +1,75 @@
+# PitchPulse WebSocket load test
+
+December 22, 2026 · local Windows loopback · Node 26 · standalone PostgreSQL
+17.12 and Redis 8.12.2. No k6 executable was available. Node and ws allow
+one monotonic clock for the real scheduler, dispatcher and socket clients.
+
+## Reproduce
+
+Use the README setup with local services, default timing and connection
+limits. Run from the root with the ignored development .env in place.
+
+```sh
+npm ci
+npm run db:generate
+npm run build -w @pitchpulse/api
+npm run load
+```
+
+The runner applies migrations in a fresh local test schema and leaves
+it for inspection. The harness opens real loopback sockets on an ephemeral
+port. Fifty peers stay connected. Five more disconnect after sequence 5
+and reconnect after sequence 9. The scheduler runs for 123 seconds and
+the harness allows 1.2 seconds for final receipts. It compares individual
+sequence sets against persisted rows, also checking order and duplicates.
+
+## Observed results
+
+| Metric | Value |
+|---|---:|
+| Duration | 123.008 s |
+| Peak / continuously connected | 55 / 50 |
+| Committed balls | 50 |
+| Expected / actual live | 2,730 / 2,730 |
+| Expected / actual replay | 20 / 20 |
+| Expected / actual total | 2,750 / 2,750 |
+| Success | 100% |
+| Missing / duplicate / out of order | 0 / 0 / 0 |
+| Unexpected disconnects or errors | 0 |
+| Live receipts over 1,000 ms | 0 |
+| Reconnected and caught up | 5 / 5 |
+| Reconnect start to final missed receipt | 10.66–94.39 ms |
+| Process user / system CPU time | 5.313 / 1.437 s |
+| Final RSS, server and clients combined | 165,249,024 bytes |
+
+| Live delay | Min | Mean | Median | P95 | P99 | Max |
+|---|---:|---:|---:|---:|---:|---:|
+| Milliseconds | 8.38 | 81.42 | 67.19 | 191.18 | 479.88 | 500.22 |
+
+The start timestamp is performance.now() immediately after Prisma's
+transaction promise resolves. The end is entry to the client message
+handler before JSON decoding. Database commit-to-driver scheduling delay
+is excluded, so the measurement can understate physical commit latency.
+No cross-host clock skew. Nearest-rank percentiles exclude historical
+replay. These numbers do not measure public WSS or browser paint latency.
+
+All 50 outbox events were broadcast. Shared reconciliation recovered 14
+tails ahead of ordinary dispatch. Cursors suppressed 770 redundant server
+offers. Clients saw zero duplicates. No publication failures, slow-client
+terminations or heartbeat losses occurred during this run.
+
+## Separate failure exercises
+
+- Socket suite restarts the HTTP server, hub and dispatcher against the
+  same database with clients attached, then replays across two innings
+  and a cycle. A client connects while another delivery is committed.
+- Controlled peer tests inject reversed notifications, a missing final
+  notification and an oversized queued write. The slow peer uses a test
+  socket, not a throttled public network. A real non-ponging peer expires.
+- The outbox tests simulate lost acknowledgement, lease expiry and retry.
+  A repeated event is filtered by the real hub. Pending records survive
+  publisher downtime. The restart test replaces the server in-process,
+  not the operating system.
+- Mobile Edge blocks networking across at least two deliveries, restores
+  the socket, checks the missing sequence and confirms only the initial
+  two REST requests were made.

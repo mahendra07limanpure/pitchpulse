@@ -1,18 +1,8 @@
 "use client";
-import { useEffect, useState } from "react";
-import {
-  matchesSchema,
-  historySchema,
-  type Delivery,
-  type MatchView,
-} from "@pitchpulse/shared";
+import { useState } from "react";
+import type { Delivery } from "@pitchpulse/shared";
 import { SessionNav } from "./session-nav";
-const url = process.env.NEXT_PUBLIC_API_URL + "/api/matches";
-async function get(path: string, signal: AbortSignal) {
-  const res = await fetch(url + path, { cache: "no-store", signal });
-  if (!res.ok) throw Error();
-  return res.json();
-}
+import { useMatch } from "./use-match";
 function label(b: Delivery) {
   return b.isWicket
     ? "W"
@@ -23,48 +13,9 @@ function label(b: Delivery) {
         : String(b.runs);
 }
 export default function Home() {
-  const [data, setData] = useState<{ match?: MatchView; balls: Delivery[] }>();
-  const [offline, setOffline] = useState(false);
   const [depth, setDepth] = useState(24);
-  useEffect(() => {
-    const controller = new AbortController();
-    let timer: ReturnType<typeof setTimeout>;
-    async function refresh() {
-      try {
-        const signal = AbortSignal.any([
-          controller.signal,
-          AbortSignal.timeout(5000),
-        ]);
-        const match = matchesSchema
-          .parse(await get("", signal))
-          .matches.find((m) => m.id === "demo");
-        const balls = match
-          ? historySchema
-              .parse(
-                await get(
-                  "/demo/balls?since=" +
-                    Math.max(0, match.lastSequence - depth),
-                  signal,
-                ),
-              )
-              .balls.filter((b) => b.seq <= match.lastSequence)
-              .reverse()
-          : [];
-        if (!controller.signal.aborted) {
-          setData({ match, balls });
-          setOffline(false);
-        }
-      } catch {
-        if (!controller.signal.aborted) setOffline(true);
-      }
-      if (!controller.signal.aborted) timer = setTimeout(refresh, 2000);
-    }
-    void refresh();
-    return () => {
-      controller.abort();
-      clearTimeout(timer);
-    };
-  }, [depth]);
+  const { data, status } = useMatch(depth);
+  const offline = status === "Offline" || status === "Reconnecting";
   const m = data?.match,
     b = data?.balls ?? [];
   return (
@@ -78,11 +29,7 @@ export default function Home() {
       <div className="flex flex-wrap justify-between gap-2 py-6">
         <h1 className="text-2xl font-bold">Match centre</h1>
         <span role="status" className="self-center text-sm">
-          {offline
-            ? "Connection lost · Retrying…"
-            : !data
-              ? "Connecting…"
-              : "Connected · REST polling"}
+          WebSocket · {status}
         </span>
       </div>
       {!m ? (
@@ -95,10 +42,15 @@ export default function Home() {
         </p>
       ) : (
         <>
-          <section className="pitch" aria-label="Simulated scoreboard">
+          <section
+            key={m.inningsId}
+            className="pitch"
+            aria-label="Simulated scoreboard"
+          >
             <div className="flex flex-wrap justify-between gap-2 text-xs font-bold uppercase tracking-widest">
               <span>
-                {offline ? "Last known score" : m.status} · Simulated T20
+                {status === "Live" ? m.status : "Last known score"} · Simulated
+                T20
               </span>
               <span>
                 Cycle {m.matchCycle} · Innings {m.innings}
@@ -143,7 +95,11 @@ export default function Home() {
               ))}
             </div>
           </section>
-          {m.result && <p className="mt-4">Previous result · {m.result}</p>}
+          {m.result && (
+            <p role="status" className="mt-4">
+              Previous result · {m.result}
+            </p>
+          )}
           <section className="feed">
             <h2>Recent deliveries</h2>
             <div className="flex flex-wrap gap-2 py-4">
@@ -163,7 +119,7 @@ export default function Home() {
             {!b.length && <p>No deliveries yet.</p>}
             <ol>
               {b.map((x) => (
-                <li key={x.seq}>
+                <li key={x.seq} data-seq={x.seq}>
                   <small>
                     #{x.seq} · C{x.matchCycle} / I{x.innings}
                   </small>

@@ -243,3 +243,22 @@ body {
     justify-content: space-between;
   }
 }
+
+[data-mark="6"] {
+  background: #43eed3;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .pitch,
+  .feed li:first-child {
+    animation: pulse-in 540ms ease-out;
+  }
+  @keyframes pulse-in {
+    from {
+      box-shadow: inset 4px 0 #bafb56;
+      background-color: #223e41;
+    }
+    to {
+      box-shadow: inset 0 0 transparent;
+    }
+  }
+}

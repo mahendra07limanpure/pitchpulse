@@ -29,12 +29,12 @@ and fan engagement.
 
 ### Live Cricket
 
-- [ ] Real-time scoreboard
+- [x] Real-time scoreboard
 - [ ] Ball-by-ball commentary
 - [x] Always-live cricket simulator (local)
 - [ ] Accurate cricket statistics
-- [ ] Automatic reconnect
-- [ ] Missed-ball recovery
+- [x] Automatic reconnect
+- [x] Missed-ball recovery
 
 ### Fan Engagement
 
@@ -116,9 +116,13 @@ with each feature. See the matrix for evidence and outstanding work.
 
 Phases 0–2 include signup, login, logout, session restoration,
 server role checks, the responsive status page, Express health API,
-shared health contract and database startup probes. The match centre polls REST every
-two seconds after refresh. WebSockets and AI are future phases. Events
-remain pending until a real publisher exists.
+shared health contract and database startup probes. The match centre loads a REST snapshot and recent history, then uses
+/ws?matchId=demo&since=<lastSequence> on the API host. HTTPS selects WSS.
+Allow the exact browser origin in CORS_ORIGINS and forward HTTP upgrades.
+A reconnect resumes from the last contiguous sequence. The server uses
+WS_MAX_CONNECTIONS, WS_MAX_PAYLOAD, WS_BUFFER_BYTES, WS_HEARTBEAT_MS
+and WS_REPLAY_BATCH from .env.example. Defaults work without new secrets.
+With no subscribers the outbox stays pending. No AI dependency is required.
 
 After pulling Phase 2 run npm ci, npm run db:migrate and npm run db:generate
 before npm run dev. Existing .env files use defaults for SIMULATOR_ENABLED
@@ -242,8 +246,10 @@ record PitchPulse decisions. Proposed API extensions remain optional for clients
 
 ## Performance
 
-Performance results will be published after
-running the automated load tests.
+Run npm run load after building the API. See the [local results and
+methodology](docs/benchmarks/websocket-load-test.md). 50 continuous clients
+plus five reconnecting clients received 2,750/2,750 messages. The slowest
+live receipt took 500.22 ms on loopback.
 
 Target:
 
@@ -253,7 +259,7 @@ Target:
 - No duplicate ball events.
 - No out-of-order ball events.
 
-These are engineering targets, not measured results.
+Repeat these checks on the deployed endpoint before submission.
 
 ## Demo
 

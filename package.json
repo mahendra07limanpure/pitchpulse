@@ -26,6 +26,7 @@
     "verify": "npm run db:validate && npm run db:generate && npm run lint && npm run format:check && npm run typecheck && npm test && npm run build",
     "db:migrate": "prisma migrate deploy",
     "admin": "tsx --env-file=.env apps/api/src/admin.ts",
+    "load": "node --env-file=.env tests/run.mjs load",
     "test:browser": "node --env-file=.env tests/run.mjs browser"
   },
   "devDependencies": {
@@ -45,6 +46,9 @@
   "overrides": {
     "@prisma/config": {
       "effect": "3.22.6"
+    },
+    "prisma": {
+      "mysql2": "3.27.0"
     }
   }
 }

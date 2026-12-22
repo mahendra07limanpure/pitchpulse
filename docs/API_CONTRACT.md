@@ -434,3 +434,19 @@ POST /api/matches/demo/simulate requires an ADMIN bearer token and no
 body. Responses are 200 with {"ball":{...}} when due, 401 for missing
 or invalid credentials, 403 for FAN, 404 for unknown match and 409
 when early. There is no scheduling override.
+
+
+## 19. Phase 3 socket extensions
+
+Public /ws?matchId=demo&since=120 accepts exactly one matchId and one
+nonnegative integer since. Bad parameters return HTTP 400 before upgrade,
+unknown match 404, disallowed browser origin 403 and full server 503.
+No authorization or subprotocol is required. The stream is read-only.
+Only committed seq > since are sent, oldest first. Use the last contiguous
+applied seq on reconnect. Repeated offers never advance the cursor twice.
+
+Ball frames use type "ball" and the shared ball fields including score.
+New deliveries add createdAt, commentaryStatus, totalRuns, batsman, bowler
+and match (the post-transition active scoreboard). Legacy deliveries may
+omit extensions. Clients negotiating pitchpulse.v1 also receive a ready
+frame with the current cursor after synchronization. It is not a ball.

@@ -124,20 +124,21 @@ Evaluation: 12 points.
 
 Evaluation: 20 points.
 
-- [ ] Implement native WebSocket server.
-- [ ] Implement match-specific subscriptions.
-- [ ] Implement live ball broadcasting.
-- [ ] Implement reconnect replay.
-- [ ] Prevent replay-to-live race conditions.
-- [ ] Implement client sequence tracking.
-- [ ] Implement heartbeat.
-- [ ] Implement backpressure handling.
-- [ ] Implement automatic reconnect.
-- [ ] Write WebSocket integration tests.
-- [ ] Run 50-client load test.
-- [ ] Verify sub-second delivery.
-- [ ] Check every client for gaps, duplicates, order and maximum latency.
-- [ ] Force reconnect during writes, repeat events and test bounded buffers on deployed WSS.
+- [x] Implement native WebSocket server.
+- [x] Implement match-specific subscriptions.
+- [x] Implement live ball broadcasting.
+- [x] Implement reconnect replay.
+- [x] Prevent replay-to-live race conditions.
+- [x] Implement client sequence tracking.
+- [x] Implement heartbeat.
+- [x] Implement backpressure handling.
+- [x] Implement automatic reconnect.
+- [x] Write WebSocket integration tests.
+- [x] Run 50-client load test.
+- [x] Verify sub-second delivery.
+- [x] Check every client for gaps, duplicates, order and maximum latency.
+- [x] Verify local reconnect, duplicates and bounded writes. See [results](benchmarks/websocket-load-test.md).
+- [ ] Repeat on deployed WSS with network throttling.
 
 ## Phase 4 - Predictions and Leaderboard
 

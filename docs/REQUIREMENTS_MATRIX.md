@@ -25,9 +25,9 @@ checks such as health status 200 reflect PitchPulse conventions.
 | M2 Persist every sequenced delivery | Engine, Ball, outbox | Compare committed history after restart, rollback, loop and retry | Verified locally |
 | M2 Accurate runs, wickets, overs and run rate after each ball | Engine, scoreboard | Seeded fixtures for extras, wickets, six legal balls, zero legal balls and transitions | Verified locally |
 | GET /api/matches/:id/balls?since=<seq> | Replay repository | Assert balls array contains all and only later rows ascending across cycles | Verified locally |
-| M3 /ws?matchId=<id>&since=<seq> | Native ws hub | Assert JSON type ball, increasing integer seq and match isolation | Pending |
-| M3 Every fan within one second, 50 clients | Hub, load harness | Compare each client's sequence log with committed balls, check maximum latency, gaps, duplicates and inversions | Pending |
-| M3 Missed balls in order before live | Hub, web cursor | Disconnect clients during load, reconnect from contiguous seq, inject writes during buffer drain and lost notifications | Pending |
+| M3 /ws?matchId=<id>&since=<seq> | Native ws hub | Assert JSON type ball, increasing integer seq and match isolation | Verified locally, deployed WSS pending |
+| M3 Every fan within one second, 50 clients | Hub, load harness | Compare each client's sequence log with committed balls, check maximum latency, gaps, duplicates and inversions | Verified locally, deployed WSS pending |
+| M3 Missed balls in order before live | Hub, web cursor | Disconnect clients during load, reconnect from contiguous seq, inject writes during buffer drain and lost notifications | Verified locally, deployed WSS pending |
 | M4 POST /api/matches/:id/predictions {innings,over,bucket} | Predictions | Accept 0-5, 6-10, 11+ for next over, reject other values and unauthenticated submissions | Pending |
 | M4 One per fan per over, lock at start | Predictions, engine | Race inserts against each other and first wide or no-ball, repeat across cycles | Pending |
 | M4 Score after over, correct 10 and adjacent 3 | Settlement | Check all nine bucket pairs including extras, rollback and retry without double credit | Pending |
@@ -69,6 +69,12 @@ checks such as health status 200 reflect PitchPulse conventions.
 | Verify locked repo and deployment links before Dec 27, 2026 23:59 IST | Confirm both publicly, require approval before publication or submission | Pending |
 
 ## Evidence rules
+
+### Phase 3 local evidence
+
+See [WebSocket benchmark](benchmarks/websocket-load-test.md) and
+tests/realtime/socket.test.ts. 43 Vitest and three Edge cases passed.
+Single-instance loopback only. Hosted Phase 3 CI unverified.
 
 ### Phase 2 local evidence
 

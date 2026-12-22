@@ -1,36 +1,60 @@
 import { test, expect } from "@playwright/test";
-test("mobile match centre uses real REST data and recovers after failure", async ({
+test("mobile centre initializes via REST, streams and resumes without healthy polling", async ({
   page,
+  context,
 }) => {
-  let offline = false;
-  let latest = 0;
+  let reads = 0;
   await page.route("**/api/matches**", async (route) => {
-    if (offline) return route.abort();
+    reads++;
     const u = new URL(route.request().url());
     const response = await route.fetch({
       url: "http://localhost:4010" + u.pathname + u.search,
     });
-    if (u.pathname === "/api/matches")
-      latest = (await response.json()).matches[0].lastSequence;
     await route.fulfill({ response });
   });
+  // Route native sockets to the independent test backend, preserving handshake and messages.
+  await page.addInitScript(() => {
+    window.WebSocket = class extends WebSocket {
+      constructor(input: string | URL, protocols?: string | string[]) {
+        const u = new URL(input);
+        if (u.pathname === "/ws") u.port = "4010";
+        super(u, protocols);
+      }
+    };
+  });
   await page.goto("/");
+  const live = page.getByText("WebSocket · Live");
+  await expect(live).toBeVisible();
   await expect(
     page.getByRole("heading", { name: "India vs Australia" }),
   ).toBeVisible();
-  await expect(page.locator(".feed li").first()).toBeVisible({
-    timeout: 12000,
-  });
-  const start = latest;
-  await expect.poll(() => latest, { timeout: 12000 }).toBeGreaterThan(start);
+  const first = page.locator(".feed li").first();
+  await expect(first).toBeVisible();
+  const latest = async () => Number(await first.getAttribute("data-seq"));
+  const start = await latest();
+  await expect.poll(latest, { timeout: 8000 }).toBeGreaterThan(start);
+  expect(reads).toBe(2);
   await expect(page.getByLabel("Simulated scoreboard")).toBeVisible();
   expect(
     await page.evaluate(() => document.body.scrollWidth),
   ).toBeLessThanOrEqual(375);
-  offline = true;
-  await expect(page.getByText(/Connection lost/)).toBeVisible({
-    timeout: 10000,
-  });
-  offline = false;
-  await expect(page.getByText(/REST polling/)).toBeVisible({ timeout: 10000 });
+  const last = await latest();
+  await context.setOffline(true);
+  await expect(page.getByText("WebSocket · Offline")).toBeVisible();
+  await expect
+    .poll(
+      async () =>
+        (
+          await (
+            await page.request.get("http://localhost:4010/api/matches")
+          ).json()
+        ).matches[0].lastSequence,
+      { timeout: 12000 },
+    )
+    .toBeGreaterThan(last + 1);
+  await context.setOffline(false);
+  await expect(live).toBeVisible();
+  await expect.poll(latest).toBeGreaterThan(last + 1);
+  expect(await page.locator('[data-seq="' + (last + 1) + '"]').count()).toBe(1);
+  expect(reads).toBe(2);
 });

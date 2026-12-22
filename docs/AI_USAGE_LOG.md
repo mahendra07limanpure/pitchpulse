@@ -19,3 +19,12 @@ OpenAI Codex implemented the cricket engine, migration, outbox, REST
 routes, match centre and tests. Measured competing schedulers and restart
 recovery. Scoped the administrator count assertion to its own fixture after
 parallel tests created two different admins. No in-product AI was enabled.
+
+
+### 2026-12-22 — Phase 3
+
+OpenAI Codex implemented ws delivery, replay and gap repair, outbox
+integration, browser session recovery and the load harness. Verified
+loopback measurements and mobile reconnection and reviewed hosting
+constraints. Pinned Prisma's transitive mysql2 following an audit finding.
+No production deployment or AI-generated cricket data.
