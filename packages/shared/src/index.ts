@@ -42,6 +42,7 @@ export const matchSchema = z.object({
   startSequence: z.int(),
 });
 export const ballSchema = z.object({
+  commentary: z.string().nullable().optional(),
   ...identity,
   seq: z.int().positive(),
   matchId: z.string(),
@@ -102,6 +103,12 @@ export const ranking = z.object({
   accuracy: z.number(),
 });
 export const updateSchema = z.discriminatedUnion("type", [
+  z.object({
+    type: z.literal("commentary"),
+    matchId: z.string(),
+    ballSeq: z.int(),
+    text: z.string(),
+  }),
   z.object({
     type: z.literal("leaderboard"),
     matchId: z.string(),

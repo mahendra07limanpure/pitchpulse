@@ -1,4 +1,5 @@
 "use client";
+import { Ask, useLines } from "./ask";
 import { Predictions } from "./predictions";
 import { useState } from "react";
 import type { Delivery } from "@pitchpulse/shared";
@@ -16,6 +17,7 @@ function label(b: Delivery) {
 export default function Home() {
   const [depth, setDepth] = useState(24);
   const { data, status } = useMatch(depth);
+  const lines = useLines(status);
   const offline = status === "Offline" || status === "Reconnecting";
   const m = data?.match,
     b = data?.balls ?? [];
@@ -101,6 +103,7 @@ export default function Home() {
               Previous result · {m.result}
             </p>
           )}
+          <Ask />
           <Predictions match={m} status={status} />
           <section className="feed">
             <h2>Recent deliveries</h2>
@@ -139,7 +142,9 @@ export default function Home() {
                               ? "Single"
                               : x.runs + " runs"}
                     <small>
-                      {x.bowlerId} to {x.strikerId}
+                      {lines[x.seq] || x.commentary
+                        ? "AI · " + (lines[x.seq] || x.commentary)
+                        : "Scorecard · " + x.bowlerId + " to " + x.strikerId}
                     </small>
                   </div>
                   <b>

@@ -14,10 +14,14 @@ async function session(req: NextRequest, { params }: Context) {
   )
     return reply({}, 403);
   const feature =
-    ["predictions", "leaderboard", "predictions/me"].includes(
-      action === "mine" ? "predictions/me" : action,
-    ) &&
-    (!write || action === "predictions");
+    [
+      "ask",
+      "commentary",
+      "predictions",
+      "leaderboard",
+      "predictions/me",
+    ].includes(action === "mine" ? "predictions/me" : action) &&
+    (!write || action === "predictions" || action === "ask");
   if (
     !feature &&
     (write ? !["login", "signup", "logout"].includes(action) : action !== "me")
@@ -29,7 +33,11 @@ async function session(req: NextRequest, { params }: Context) {
     return res;
   }
   const token = req.cookies.get(cookie)?.value;
-  if ((!write || feature) && !token && action !== "leaderboard")
+  if (
+    (!write || feature) &&
+    !token &&
+    !["leaderboard", "commentary", "ask"].includes(action)
+  )
     return reply({}, 401);
   if (write && Number(req.headers.get("content-length") ?? Infinity) > 16384)
     return reply({}, 413);
@@ -58,7 +66,13 @@ async function session(req: NextRequest, { params }: Context) {
     );
     const data = await api.json();
     if (!api.ok) return reply({ error: data.error }, api.status);
-    if (feature) return reply(data, api.status);
+    if (feature)
+      return reply(
+        action === "ask"
+          ? { ...data, source: api.headers.get("X-Answer-Source") }
+          : data,
+        api.status,
+      );
     const { id, name, email, role } = data.user;
     const res = reply({ user: { id, name, email, role } }, api.status);
     if (write)

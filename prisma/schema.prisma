@@ -84,32 +84,36 @@ model Innings {
 }
 
 model Ball {
-  id                String   @id @default(uuid())
-  matchId           String
-  inningsId         String
-  matchCycle        Int
-  inningsNumber     Int
-  innings           Innings  @relation(fields: [inningsId, matchId, matchCycle, inningsNumber], references: [id, matchId, matchCycle, inningsNumber])
-  seq               Int
-  over              Int
-  ballNumber        Int
-  strikerId         String
-  nonStrikerId      String
-  bowlerId          String
-  batsmanRuns       Int
-  extraRuns         Int
-  extraType         String?
-  totalRuns         Int
-  isLegal           Boolean
-  isWicket          Boolean
-  dismissedPlayerId String?
-  dismissalType     String?
-  score             Json
-  commentaryStatus  String   @default("PENDING")
-  commentary        String?
-  createdAt         DateTime @default(now()) @db.Timestamptz(3)
+  commentaryAttempts Int      @default(0)
+  commentaryLease    String?
+  commentaryDue      DateTime @default(now()) @db.Timestamptz(3)
+  id                 String   @id @default(uuid())
+  matchId            String
+  inningsId          String
+  matchCycle         Int
+  inningsNumber      Int
+  innings            Innings  @relation(fields: [inningsId, matchId, matchCycle, inningsNumber], references: [id, matchId, matchCycle, inningsNumber])
+  seq                Int
+  over               Int
+  ballNumber         Int
+  strikerId          String
+  nonStrikerId       String
+  bowlerId           String
+  batsmanRuns        Int
+  extraRuns          Int
+  extraType          String?
+  totalRuns          Int
+  isLegal            Boolean
+  isWicket           Boolean
+  dismissedPlayerId  String?
+  dismissalType      String?
+  score              Json
+  commentaryStatus   String   @default("PENDING")
+  commentary         String?
+  createdAt          DateTime @default(now()) @db.Timestamptz(3)
 
   @@unique([matchId, seq])
+  @@index([commentaryStatus, commentaryDue])
   @@index([inningsId, over, seq])
 }
 

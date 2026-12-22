@@ -152,14 +152,11 @@ export function predictions(env: Config, db: PrismaClient) {
         });
       });
       if (typeof result === "number")
-        res
-          .status(result)
-          .json({
-            error: {
-              message:
-                result === 404 ? "Unknown match" : "Over closed or stale.",
-            },
-          });
+        res.status(result).json({
+          error: {
+            message: result === 404 ? "Unknown match" : "Over closed or stale.",
+          },
+        });
       else res.status(201).json({ prediction: result });
     } catch (e) {
       if (!duplicate(e)) throw e;

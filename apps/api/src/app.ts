@@ -10,6 +10,7 @@ export function createLogger(stream?: import("pino").DestinationStream) {
     "password",
     "passwordHash",
     "JWT_SECRET",
+    "GROQ_API_KEY",
     "ADMIN_PASSWORD",
     "Authorization",
     "token",

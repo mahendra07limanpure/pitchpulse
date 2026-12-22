@@ -27,6 +27,14 @@ const schema = z.object({
   WS_REPLAY_BATCH: z.coerce.number().int().min(1).max(512).default(64),
   WS_HEARTBEAT_MS: z.coerce.number().int().min(1000).max(60000).default(15000),
   WS_MAX_PAYLOAD: z.coerce.number().int().min(64).max(65536).default(1024),
+  GROQ_API_KEY: z.string().optional(),
+  GROQ_MODEL: z.string().default("llama-3.1-8b-instant"),
+  AI_DAILY_REQUESTS: z.coerce.number().int().nonnegative().default(0),
+  AI_TIMEOUT_MS: z.coerce.number().int().min(100).max(6500).default(4500),
+  AI_CONCURRENCY: z.coerce.number().int().min(1).max(8).default(3),
+  AI_BATCH_SIZE: z.coerce.number().int().min(1).max(3).default(3),
+  AI_BATCH_WAIT_MS: z.coerce.number().int().min(0).max(30000).default(5500),
+  AI_ATTEMPTS: z.coerce.number().int().min(1).max(6).default(3),
   JWT_SECRET: z
     .string()
     .regex(/^[a-f0-9]{64,128}$/i)

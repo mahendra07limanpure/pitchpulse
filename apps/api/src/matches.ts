@@ -1,3 +1,6 @@
+import { ask } from "./ask.js";
+import { groq } from "./provider.js";
+import type { Redis } from "ioredis";
 import { predictions } from "./predictions.js";
 import { Router } from "express";
 import { once } from "node:events";
@@ -7,12 +10,18 @@ import type { Config } from "./config.js";
 import type { PrismaClient } from "@prisma/client";
 import { deliver, view } from "./simulation.js";
 import { score } from "./cricket.js";
-export function matchRouter(env: Config, db: PrismaClient) {
+export function matchRouter(
+  env: Config,
+  db: PrismaClient,
+  redis?: Redis,
+  ai = redis ? groq(env, redis) : undefined,
+) {
   const r = Router();
   r.use((_req, res, next) => {
     res.set("Cache-Control", "no-store");
     next();
   });
+  if (redis) r.use(ask(db, redis, ai));
   r.use(predictions(env, db));
   r.get("/", async (_req, res) => {
     const rows = await db.$transaction(

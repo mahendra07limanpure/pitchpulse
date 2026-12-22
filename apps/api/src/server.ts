@@ -14,7 +14,7 @@ const server = createServer(
     env.CORS_ORIGINS,
     log,
     await authRouter(env, services),
-    matchRouter(env, services.db),
+    matchRouter(env, services.db, services.redis),
   ),
 );
 let halt: (() => Promise<void>) | undefined;
