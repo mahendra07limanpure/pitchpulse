@@ -101,7 +101,13 @@ export function Chat({ status }: { status: string }) {
         )}
         <p role="status">{feedback}</p>
         <p>{history || (!messages.length ? "No messages yet." : "")}</p>
-        <div className="max-h-72 overflow-y-auto" aria-live="polite">
+        <div
+          className="conversation max-h-72 overflow-y-auto"
+          tabIndex={0}
+          role="region"
+          aria-label="Newest messages first"
+          aria-live="polite"
+        >
           {messages.map((m) => (
             <p key={m.id}>
               <strong className="text-[#bafb56]">{m.name}</strong>{" "}

@@ -30,7 +30,11 @@ test("mobile centre initializes via REST, streams and resumes without healthy po
   ).toBeVisible();
   await expect(page.getByText("Predict the over")).toBeVisible();
   await expect(page.getByText("Leaderboard", { exact: true })).toBeVisible();
-  await page.getByText("Ask the match", { exact: true }).click();
+  await page.getByRole("button", { name: "Enable AI Commentary" }).click();
+  await expect(page.getByText("Sign in to enable coverage.")).toBeVisible();
+  const ask = page.getByText("Ask the match", { exact: true });
+  await ask.focus();
+  await page.keyboard.press("Enter");
   await page.getByText("Current run rate", { exact: true }).click();
   await expect(page.getByText(/Sign in to ask/)).toBeVisible();
   await page.locator("summary").filter({ hasText: "Fan chat" }).click();
@@ -54,6 +58,12 @@ test("mobile centre initializes via REST, streams and resumes without healthy po
   expect(
     await page.evaluate(() => document.body.scrollWidth),
   ).toBeLessThanOrEqual(375);
+  for (const width of [320, 375, 390, 768, 1200, 375]) {
+    await page.setViewportSize({ width, height: 812 });
+    expect(
+      await page.evaluate(() => document.body.scrollWidth),
+    ).toBeLessThanOrEqual(width);
+  }
   const first = page.locator(".feed li").first();
   await expect(first).toBeVisible();
   const latest = async () => Number(await first.getAttribute("data-seq"));

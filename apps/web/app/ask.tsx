@@ -95,9 +95,11 @@ export function Ask() {
           />
           <button disabled={busy}>{busy ? "Checking…" : "Ask"}</button>
         </form>
-        <div aria-live="polite">
+        <div className="conversation" aria-live="polite" aria-busy={busy}>
           {history.map((line, i) => (
-            <p key={i}>{line}</p>
+            <p key={i}>
+              {line.startsWith("Sign in") ? <a href="/login">{line}</a> : line}
+            </p>
           ))}
         </div>
       </div>

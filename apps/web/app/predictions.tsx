@@ -109,10 +109,11 @@ export function Predictions({
               ? "Open · choose runs"
               : "Locked"}
         </p>
-        <div className="choices">
+        <div className="choices" role="group" aria-label="Over run prediction">
           {buckets.map((b) => (
             <button
               key={b}
+              aria-pressed={pick?.bucket === b}
               disabled={
                 !id ||
                 !!pick ||
@@ -138,10 +139,17 @@ export function Predictions({
       </div>
       <div>
         <h2>Leaderboard</h2>
+        {board?.leaderboard.find((row) => row.userId === id) && (
+          <p className="text-lime-300">
+            Your rank · #
+            {board.leaderboard.find((row) => row.userId === id)?.rank}
+          </p>
+        )}
         {board?.leaderboard.length ? (
           board.leaderboard.map((row) => (
             <p
               key={row.userId}
+              data-rank={row.rank}
               className={id === row.userId ? "text-lime-300" : ""}
             >
               #{row.rank} {row.name} {id === row.userId ? "(you)" : ""} ·{" "}

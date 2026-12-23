@@ -137,7 +137,9 @@ export function useMatch(depth: number) {
     }
     window.addEventListener("offline", offline);
     window.addEventListener("online", connect);
-    void connect();
+    queueMicrotask(() => {
+      if (!abort.signal.aborted) void connect();
+    });
     return () => {
       cancel();
       abort.abort();

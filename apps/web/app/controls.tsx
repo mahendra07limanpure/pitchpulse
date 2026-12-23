@@ -14,7 +14,11 @@ type Access = {
     usage: Record<string, string>;
   };
 };
-export function Controls() {
+export function Controls({
+  onCoverage,
+}: {
+  onCoverage: (value: boolean) => void;
+}) {
   const [state, set] = useState<Access>(),
     [notice, tell] = useState(""),
     [now, tick] = useState(0),
@@ -33,6 +37,7 @@ export function Controls() {
       );
       if (r.status === 401) {
         login(true);
+        if (action) tell("Sign in to enable coverage.");
         return;
       }
       const d = await r.json();
@@ -58,6 +63,9 @@ export function Controls() {
     };
   }, []);
   const active = state && state.mode === "on_demand" && state.until > now;
+  useEffect(() => {
+    onCoverage(!!state?.available && (!!active || state.mode === "always_on"));
+  }, [state, active, onCoverage]);
   const admin = state?.admin;
   return (
     <section className="feed panels">
@@ -80,7 +88,8 @@ export function Controls() {
         {active ? (
           <>
             <p>
-              AI Commentary Active · {Math.ceil((state.until - now) / 1000)}s
+              {state?.available ? "AI Commentary Active" : "Session open"} ·{" "}
+              {Math.ceil((state.until - now) / 1000)}s
             </p>
             <button onClick={() => void refresh("stop")}>
               Disable commentary
@@ -105,7 +114,7 @@ export function Controls() {
         )}
         <p role="status">
           {notice ||
-            (state?.until && state.until <= now ? "Session expired" : "")}
+            (!!state?.until && state.until <= now ? "Session expired" : "")}
         </p>
         {admin && (
           <details>
