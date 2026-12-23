@@ -28,11 +28,30 @@ const schema = z.object({
   WS_HEARTBEAT_MS: z.coerce.number().int().min(1000).max(60000).default(15000),
   WS_MAX_PAYLOAD: z.coerce.number().int().min(64).max(65536).default(1024),
   GROQ_API_KEY: z.string().optional(),
-  GROQ_MODEL: z.string().default("llama-3.1-8b-instant"),
+  GROQ_MODEL: z.string().default("openai/gpt-oss-20b"),
+  AI_COMMENTARY_MODE: z
+    .enum(["on_demand", "always_on", "disabled"])
+    .default("on_demand"),
+  AI_COMMENTARY_SESSION_MINUTES: z.coerce
+    .number()
+    .int()
+    .positive()
+    .max(1440)
+    .default(10),
+  AI_COMMENTARY_USER_DAILY_MINUTES: z.coerce
+    .number()
+    .int()
+    .positive()
+    .max(1440)
+    .default(30),
+  AI_ASK_USER_DAILY_LIMIT: z.coerce.number().int().positive().default(20),
+  AI_RPM: z.coerce.number().int().positive().default(8),
+  CHAT_LIMIT: z.coerce.number().int().positive().max(5).default(5),
+  CHAT_WINDOW_MS: z.coerce.number().int().min(10000).default(10000),
   AI_DAILY_REQUESTS: z.coerce.number().int().nonnegative().default(0),
   AI_TIMEOUT_MS: z.coerce.number().int().min(100).max(6500).default(4500),
   AI_CONCURRENCY: z.coerce.number().int().min(1).max(8).default(3),
-  AI_BATCH_SIZE: z.coerce.number().int().min(1).max(3).default(3),
+  AI_BATCH_SIZE: z.coerce.number().int().min(1).max(6).default(3),
   AI_BATCH_WAIT_MS: z.coerce.number().int().min(0).max(30000).default(5500),
   AI_ATTEMPTS: z.coerce.number().int().min(1).max(6).default(3),
   JWT_SECRET: z

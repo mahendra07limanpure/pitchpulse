@@ -1,3 +1,6 @@
+import { authenticate } from "./auth.js";
+import { today } from "./controls.js";
+import type { Config } from "./config.js";
 import { Router } from "express";
 import { z } from "zod";
 import type { PrismaClient } from "@prisma/client";
@@ -190,9 +193,14 @@ export async function answer(
     { isolationLevel: "RepeatableRead" },
   );
 }
-export function ask(db: PrismaClient, redis: Redis, ai?: Provider) {
+export function ask(
+  env: Config,
+  db: PrismaClient,
+  redis: Redis,
+  ai?: Provider,
+) {
   const router = Router();
-  router.post("/:id/ask", async (req, res) => {
+  router.post("/:id/ask", authenticate(env, db), async (req, res) => {
     const input = z
       .string()
       .trim()
@@ -204,15 +212,26 @@ export function ask(db: PrismaClient, redis: Redis, ai?: Provider) {
       return;
     }
     try {
-      if (!(await windowLimit(redis, "ask:" + req.ip, 30, 60))) {
-        res.status(429).json({ error: { message: "Please wait a minute." } });
+      if (
+        !(await windowLimit(
+          redis,
+          today(env) + ":ask:" + res.locals.user.id,
+          env.AI_ASK_USER_DAILY_LIMIT,
+          172800,
+        ))
+      ) {
+        res.status(429).json({
+          error: {
+            message: "Daily question limit reached. Resets at midnight UTC.",
+          },
+        });
         return;
       }
     } catch {
       res.status(503).json({ error: { message: "Please try again." } });
       return;
     }
-    const fact = await answer(db, req.params.id, input.data);
+    const fact = await answer(db, String(req.params.id), input.data);
     if (!fact) {
       res.status(404).json({ error: { message: "Unknown match" } });
       return;
@@ -229,6 +248,7 @@ export function ask(db: PrismaClient, redis: Redis, ai?: Provider) {
             await ai(
               'Choose a supplied verified answer verbatim. Return {"answer":"..."}.',
               { question: input.data, choices },
+              "ask",
             ),
           );
         if (choices.includes(response.answer)) {

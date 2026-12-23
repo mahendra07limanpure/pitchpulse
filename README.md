@@ -275,8 +275,7 @@ hackathon submission requirements.
 ## Match centre and worker
 
 Run `npm run db:migrate` and `npm run db:generate` before starting
-`npm run dev`. Sign in to predict the next over or send chat. Ask and
-the current leaderboard are public. Test with `npm run verify`, then
+`npm run dev`. Sign in to predict the next over or send chat. Ask requires login. Standings and generated lines are public. Test with `npm run verify`, then
 `npm run test:browser` and `npm run load` using local PostgreSQL and Redis.
 Tests disable external AI calls.
 
@@ -307,3 +306,15 @@ worker plus headroom for migrations. Use Redis with Lua, TIME and sorted
 sets and avoid eviction of limiter keys. No BullMQ dependency is required.
 On restart the single API resumes the simulator from persisted state and
 the worker reclaims expired leases. Confirm host capacity and backups.
+
+### Shared AI controls
+
+Use openai/gpt-oss-20b with low reasoning effort and no tools. The default
+on_demand mode lets authenticated fans activate a shared ten-minute window,
+30 minutes per user per UTC day. Switching off refunds unused time.
+Ask allows 20 authenticated questions daily. The admin panel overrides
+AI_COMMENTARY_MODE in Redis. Only always_on with sufficient capacity can
+cover every ball. Disabled mode preserves stored lines and standard scores.
+Use persistent Redis. The daily request ceiling defaults to zero. Commentary,
+summaries and Ask stop at 70%, 80% and 90% of the shared ceiling respectively,
+leaving capacity for moderation. AI_RPM limits minute buckets.

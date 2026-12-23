@@ -1,4 +1,5 @@
 "use client";
+import { Controls } from "./controls";
 import { Chat } from "./chat";
 import { Ask, useLines } from "./ask";
 import { Predictions } from "./predictions";
@@ -104,6 +105,7 @@ export default function Home() {
               Previous result · {m.result}
             </p>
           )}
+          <Controls />
           <Ask />
           <Predictions match={m} status={status} />
           <Chat status={status} />
@@ -146,7 +148,7 @@ export default function Home() {
                     <small>
                       {lines[x.seq] || x.commentary
                         ? "AI · " + (lines[x.seq] || x.commentary)
-                        : "Scorecard · " + x.bowlerId + " to " + x.strikerId}
+                        : "Standard · " + x.bowlerId + " to " + x.strikerId}
                     </small>
                   </div>
                   <b>

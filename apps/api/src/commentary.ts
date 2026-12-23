@@ -49,6 +49,7 @@ export async function processBatch(
   db: PrismaClient,
   env: Config,
   provider: Provider,
+  since = new Date(0),
 ) {
   const lease = randomUUID();
   const rows = await db.$transaction(async (t) => {
@@ -57,7 +58,7 @@ export async function processBatch(
     >`SELECT clock_timestamp() AS now`;
     const due = await t.$queryRaw<
       Ball[]
-    >`SELECT * FROM "Ball" WHERE "matchId"='demo' AND "commentaryStatus" IN ('PENDING','PROCESSING') AND "commentaryDue"<=clock_timestamp() ORDER BY "commentaryDue",seq LIMIT ${env.AI_BATCH_SIZE} FOR UPDATE SKIP LOCKED`;
+    >`SELECT * FROM "Ball" WHERE "matchId"='demo' AND "createdAt">=${since} AND "commentaryStatus" IN ('PENDING','PROCESSING') AND "commentaryDue"<=clock_timestamp() ORDER BY "commentaryDue",seq LIMIT ${env.AI_BATCH_SIZE} FOR UPDATE SKIP LOCKED`;
     if (
       !due.length ||
       (due.length < env.AI_BATCH_SIZE &&
@@ -87,6 +88,8 @@ export async function processBatch(
       await provider(
         'Compose one line per delivery by choosing exactly one supplied wording per seq. Vary phrasing. Format {"commentaries":[{"seq":1,"text":"..."}]}.',
         rows.map(options),
+        "commentary",
+        rows.some((b) => b.commentaryAttempts > 0),
       ),
     );
     await db.$transaction(async (t) => {

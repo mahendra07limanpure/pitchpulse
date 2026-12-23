@@ -1,3 +1,4 @@
+import { eligibleSince } from "./controls.js";
 import { config } from "./config.js";
 import { storage } from "./storage.js";
 import { createLogger } from "./app.js";
@@ -19,7 +20,9 @@ else
     await s.probe();
     while (!stopped) {
       try {
-        if (!(await processBatch(s.db, env, ai))) await pause(1000);
+        const since = await eligibleSince(env, s.redis);
+        if (!since || !(await processBatch(s.db, env, ai, since)))
+          await pause(1000);
       } catch {
         log.warn("Commentary storage unavailable");
         await pause(3000);

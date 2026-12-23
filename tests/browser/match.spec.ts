@@ -32,7 +32,7 @@ test("mobile centre initializes via REST, streams and resumes without healthy po
   await expect(page.getByText("Leaderboard", { exact: true })).toBeVisible();
   await page.getByText("Ask the match", { exact: true }).click();
   await page.getByText("Current run rate", { exact: true }).click();
-  await expect(page.getByText(/Stored data/)).toBeVisible();
+  await expect(page.getByText(/Sign in to ask/)).toBeVisible();
   await page.locator("summary").filter({ hasText: "Fan chat" }).click();
   await expect(page.getByText("No messages yet.")).toBeVisible();
   await page.evaluate(() => {

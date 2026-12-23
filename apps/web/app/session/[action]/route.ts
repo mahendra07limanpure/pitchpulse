@@ -15,6 +15,8 @@ async function session(req: NextRequest, { params }: Context) {
     return reply({}, 403);
   const feature =
     [
+      "access",
+      "mode",
       "chat",
       "ask",
       "commentary",
@@ -23,6 +25,8 @@ async function session(req: NextRequest, { params }: Context) {
       "predictions/me",
     ].includes(action === "mine" ? "predictions/me" : action) &&
     (!write ||
+      action === "access" ||
+      action === "mode" ||
       action === "chat" ||
       action === "predictions" ||
       action === "ask");
@@ -41,7 +45,7 @@ async function session(req: NextRequest, { params }: Context) {
     (!write || feature) &&
     !token &&
     (write || action !== "chat") &&
-    !["leaderboard", "commentary", "ask"].includes(action)
+    !["leaderboard", "commentary"].includes(action)
   )
     return reply({}, 401);
   if (write && Number(req.headers.get("content-length") ?? Infinity) > 16384)

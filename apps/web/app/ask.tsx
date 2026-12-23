@@ -46,6 +46,10 @@ export function Ask() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ question }),
       });
+      if (r.status === 401) {
+        add((h) => ["Sign in to ask the match.", ...h.slice(0, 7)]);
+        return;
+      }
       const d = await r.json();
       add((h) => [
         question +
