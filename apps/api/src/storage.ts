@@ -11,6 +11,7 @@ export function storage(env: Config) {
       {
         connectionString: env.DATABASE_URL,
         options: "-c search_path=" + schema,
+        max: 10,
         connectionTimeoutMillis: 4000,
       },
       {

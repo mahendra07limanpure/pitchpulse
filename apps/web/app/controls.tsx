@@ -8,6 +8,7 @@ type Access = {
   until: number;
   admin?: {
     count: number;
+    rpm: number;
     model: string;
     used: number;
     left: number;
@@ -120,8 +121,8 @@ export function Controls({
           <details>
             <summary>Admin · {admin.model}</summary>
             <p>
-              {admin.count} sessions · {admin.used} calls · {admin.left}{" "}
-              remaining
+              {admin.rpm} calls this minute · {admin.count} sessions ·{" "}
+              {admin.used} calls · {admin.left} remaining
             </p>
             {[
               "commentary",

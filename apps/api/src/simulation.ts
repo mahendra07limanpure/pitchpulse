@@ -109,7 +109,13 @@ export async function deliver(
       data: {
         ...state,
         ...(ended
-          ? { status: "COMPLETE", endSequence: seq, completedAt: now }
+          ? {
+              status: "COMPLETE",
+              summaryStatus: "PENDING",
+              summaryDue: now,
+              endSequence: seq,
+              completedAt: now,
+            }
           : {}),
       },
     });

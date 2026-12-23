@@ -15,6 +15,7 @@ async function session(req: NextRequest, { params }: Context) {
     return reply({}, 403);
   const feature =
     [
+      "summaries",
       "access",
       "mode",
       "chat",
@@ -45,7 +46,7 @@ async function session(req: NextRequest, { params }: Context) {
     (!write || feature) &&
     !token &&
     (write || action !== "chat") &&
-    !["leaderboard", "commentary"].includes(action)
+    !["leaderboard", "summaries", "commentary"].includes(action)
   )
     return reply({}, 401);
   if (write && Number(req.headers.get("content-length") ?? Infinity) > 16384)

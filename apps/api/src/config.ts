@@ -86,6 +86,23 @@ export function config(input: NodeJS.ProcessEnv) {
       "Invalid environment fields: " +
         result.error.issues.map((i) => i.path[0]).join(", "),
     );
-  return result.data;
+  const e = result.data;
+  if (e.NODE_ENV === "production") {
+    if (
+      !e.CORS_ORIGINS.length ||
+      e.CORS_ORIGINS.some((o) => !o.startsWith("https://"))
+    )
+      throw Error("Use HTTPS browser origins");
+    if (e.AI_DAILY_REQUESTS > 0 && !e.GROQ_API_KEY)
+      throw Error("Missing provider credential");
+    if (
+      !["localhost", "127.0.0.1", "redis"].includes(
+        new URL(e.REDIS_URL).hostname,
+      ) &&
+      !e.REDIS_URL.startsWith("rediss:")
+    )
+      throw Error("Use TLS for remote Redis");
+  }
+  return e;
 }
 export type Config = ReturnType<typeof config>;

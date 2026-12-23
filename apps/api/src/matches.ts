@@ -29,6 +29,34 @@ export function matchRouter(
       ask(env, db, redis, ai),
       chat(env, db, redis, ai),
     );
+  r.get("/:id/summaries", async (req, res) => {
+    const inningsId = req.query.inningsId;
+    if (
+      inningsId !== undefined &&
+      (typeof inningsId !== "string" || !/^[-\w]{1,64}$/.test(inningsId))
+    )
+      return res.status(400).json({});
+    const rows = await db.innings.findMany({
+      where: {
+        matchId: req.params.id,
+        id: inningsId,
+        summaryStatus: { in: ["AI", "STANDARD"] },
+      },
+      orderBy: { endSequence: "desc" },
+      take: 10,
+    });
+    return res.json({
+      summaries: rows.map((i) => ({
+        type: "innings_summary",
+        matchId: i.matchId,
+        inningsId: i.id,
+        innings: i.inningsNumber,
+        matchCycle: i.matchCycle,
+        source: i.summaryStatus,
+        highlights: i.highlights,
+      })),
+    });
+  });
   r.use(predictions(env, db));
   r.get("/", async (_req, res) => {
     const rows = await db.$transaction(

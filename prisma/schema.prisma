@@ -58,6 +58,11 @@ model Player {
 }
 
 model Innings {
+  summaryStatus   String       @default("WAITING")
+  summaryAttempts Int          @default(0)
+  summaryLease    String?
+  summaryDue      DateTime     @default(now()) @db.Timestamptz(3)
+  highlights      String[]     @default([])
   predictions     Prediction[]
   id              String       @id @default(uuid())
   matchId         String
@@ -83,6 +88,7 @@ model Innings {
 
   @@unique([matchId, matchCycle, inningsNumber])
   @@unique([id, matchId, matchCycle, inningsNumber])
+  @@index([summaryStatus, summaryDue])
 }
 
 model Ball {

@@ -44,6 +44,7 @@ else {
     "features/predictions.test.ts",
     "features/ai.test.ts",
     "features/chat.test.ts",
+    "features/summary.test.ts",
   ]) {
     url.searchParams.set("schema", "test_" + randomBytes(8).toString("hex"));
     process.env.DATABASE_URL = url.href;

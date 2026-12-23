@@ -27,7 +27,7 @@ and fan engagement.
 
 ## Features
 
-Checked items are implemented locally. AI paths have mock-provider evidence only.
+Checked items are implemented locally. Groq smoke tests passed. Full coverage and production deployment remain pending.
 
 ### Live Cricket
 
@@ -49,7 +49,7 @@ Checked items are implemented locally. AI paths have mock-provider evidence only
 
 - [x] AI commentary
 - [x] Grounded match Q&A
-- [ ] AI innings summaries
+- [x] AI innings summaries
 - [ ] Hallucination prevention
 
 ### Advanced Features
@@ -71,7 +71,7 @@ Checked items are implemented locally. AI paths have mock-provider evidence only
 | Realtime | Native WebSocket |
 | Distributed messaging | Redis |
 | Background jobs | PG jobs |
-| Artificial Intelligence | Gemini or Groq |
+| Artificial Intelligence | Groq GPT OSS 20B |
 | Testing | Vitest, Supertest, Playwright, k6 |
 | Infrastructure | Docker |
 | CI/CD | GitHub Actions |
@@ -304,7 +304,7 @@ upgrades to the same API instance. Run migrations once per release before
 starting processes. Budget up to ten default pg connections per API or
 worker plus headroom for migrations. Use Redis with Lua, TIME and sorted
 sets and avoid eviction of limiter keys. No BullMQ dependency is required.
-On restart the single API resumes the simulator from persisted state and
+On restart each API resumes the simulator from persisted state and
 the worker reclaims expired leases. Confirm host capacity and backups.
 
 ### Shared AI controls
@@ -318,3 +318,18 @@ cover every ball. Disabled mode preserves stored lines and standard scores.
 Use persistent Redis. The daily request ceiling defaults to zero. Commentary,
 summaries and Ask stop at 70%, 80% and 90% of the shared ceiling respectively,
 leaving capacity for moderation. AI_RPM limits minute buckets.
+
+## Release and verification
+
+See [Deployment](docs/DEPLOYMENT.md) for the production configuration,
+cost model and release checklist. Run `npm run scale` locally to exercise
+two separate API processes. [Measurements](docs/benchmarks/websocket-load-test.md)
+include an interruption and restart. The worker also publishes the latest
+completed innings summaries. A standard summary means no verified AI
+selection was available.
+
+### Three-line project description
+
+PitchPulse streams simulated T20 cricket with live scores, predictions, moderated chat and grounded match answers.
+Next.js and Express share typed contracts, PostgreSQL history, Redis fan-out and asynchronous Groq workers.
+Next we will verify continuous AI capacity and public WSS latency, then harden operations for sustained play.

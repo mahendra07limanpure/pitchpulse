@@ -7,7 +7,10 @@ function format(feature: Feature, input: unknown) {
     required: Object.keys(properties),
     additionalProperties: false,
   });
-  const choice = (values: string[]) => ({ type: "string", enum: values });
+  const choice = (values: string[]) => ({
+    type: "string",
+    enum: [...new Set(values)],
+  });
   const schema =
     feature === "moderation"
       ? obj({ verdict: choice(["ALLOW", "BLOCK"]) })
@@ -47,6 +50,7 @@ local daily=tonumber(ARGV[1])
 local rpm=tonumber(ARGV[2])
 local feature=ARGV[3]
 local fraction=({commentary=0.70,summary=0.80,ask=0.90,moderation=1})[feature]
+if feature=='summary' and tonumber(redis.call('HGET',KEYS[4],feature) or 0)>=math.floor(daily*0.10) then return 0 end
 if redis.call('EXISTS',KEYS[3])==1 or tonumber(redis.call('GET',KEYS[1]) or 0)>=math.floor(daily*fraction) or tonumber(redis.call('GET',KEYS[2]) or 0)>=math.max(1,math.floor(rpm*fraction)) then return 0 end
 redis.call('INCR',KEYS[1])
 redis.call('EXPIRE',KEYS[1],172800)
@@ -155,11 +159,8 @@ export function groq(
           prefix(env) + "pause",
           "1",
           "EX",
-          Math.min(
-            3600,
-            Math.ceil(
-              Math.max(10, Number(response.headers.get("retry-after")) || 60),
-            ),
+          Math.ceil(
+            Math.max(10, Number(response.headers.get("retry-after")) || 60),
           ),
         );
         await redis.hincrby(key + ":usage", "quota", 1);

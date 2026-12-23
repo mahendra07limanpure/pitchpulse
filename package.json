@@ -12,6 +12,9 @@
     "apps/web"
   ],
   "scripts": {
+    "start:api": "node apps/api/dist/server.js",
+    "start:worker": "node apps/api/dist/worker.js",
+    "start:web": "next start apps/web",
     "dev": "concurrently -k \"npm run dev -w @pitchpulse/api\" \"npm run dev -w @pitchpulse/web\"",
     "build": "npm run build --workspaces --if-present",
     "lint": "eslint .",

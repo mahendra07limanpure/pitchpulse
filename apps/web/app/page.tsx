@@ -1,5 +1,6 @@
 "use client";
 import { Controls } from "./controls";
+import { Summaries } from "./summary";
 import { Chat } from "./chat";
 import { Ask, useLines } from "./ask";
 import { Predictions } from "./predictions";
@@ -141,6 +142,7 @@ export default function Home() {
               <Predictions match={m} status={status} />
               <Ask />
               <Chat status={status} />
+              <Summaries status={status} />
             </aside>
             <div>
               <Controls onCoverage={coverage} />

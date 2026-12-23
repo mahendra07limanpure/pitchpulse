@@ -238,22 +238,31 @@ export function ask(
     }
     let result = fact,
       source = "Stored data";
-    if (ai && fact !== refusal) {
+    if (
+      ai &&
+      fact !== refusal &&
+      !/^(current )?(run rate|score|overs|wickets)\??$/i.test(input.data)
+    ) {
       const choices = [fact, "From the scorecard: " + fact];
       try {
+        const cache = today(env) + ":verified:" + req.params.id + ":" + fact;
+        const cached = await redis.get(cache);
         const response = z
           .object({ answer: z.string() })
           .strict()
           .parse(
-            await ai(
-              'Choose a supplied verified answer verbatim. Return {"answer":"..."}.',
-              { question: input.data, choices },
-              "ask",
-            ),
+            cached
+              ? { answer: cached }
+              : await ai(
+                  'Choose a supplied verified answer verbatim. Return {"answer":"..."}.',
+                  { question: input.data, choices },
+                  "ask",
+                ),
           );
         if (choices.includes(response.answer)) {
           result = response.answer;
           source = "AI + stored data";
+          if (!cached) await redis.set(cache, result, "EX", 60);
         }
       } catch {
         /* Verified fallback remains available. */

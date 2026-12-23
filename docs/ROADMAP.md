@@ -194,6 +194,8 @@ Local Redis and WebSocket verification with mock moderation. Live moderation pen
 
 ## Phase 7 - Frontend and Product Quality
 
+Responsive scorecard and fan panels verified locally at five widths. Screen-reader review remains open.
+
 Contributes to engineering evaluation.
 
 - [ ] Create design system.
@@ -217,18 +219,20 @@ Contributes to engineering evaluation.
 
 ## Phase 8 - Horizontal Scaling
 
-Good-to-have requirement G1.
+G1 locally verified. See docs/benchmarks/websocket-load-test.md.
 
-- [ ] Implement Redis Pub/Sub.
-- [ ] Run two backend instances.
-- [ ] Verify Phase 2 simulator coordination with two instances and Redis outages.
-- [ ] Verify cross-instance event delivery.
-- [ ] Verify cross-instance reconnect behavior.
-- [ ] Document scaling limitations.
+- [x] Implement Redis Pub/Sub.
+- [x] Run two backend instances.
+- [x] Verify Phase 2 simulator coordination with two instances and Redis outages.
+- [x] Verify cross-instance event delivery.
+- [x] Verify cross-instance reconnect behavior.
+- [x] Document scaling limitations.
 
 ## Phase 9 - G2 and official bonus features
 
-- [ ] G2 (good to have) — AI innings summary with three highlights.
+G2 is implemented with local tests and a Groq selection smoke test. Public verification is pending.
+
+- [x] G2 (good to have) — AI innings summary with three highlights.
 - [ ] Offline PWA scorecard.
 - [ ] Wicket push notifications.
 - [ ] Voice-based Ask the Match.

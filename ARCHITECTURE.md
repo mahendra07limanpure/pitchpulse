@@ -700,7 +700,7 @@ disabled. Check account limits and funding before activation. At 34,560
 events/day and 50 clients expect 1,728,000 live messages/day, about 1.73 GB
 of payload at an assumed 1 KB each before TLS, framing and replay. PostgreSQL
 stores both the ball and event payload. Budget for indexes, history and
-idle backlog. No public deployment or cross-instance transport was tested.
+idle backlog. Public deployment remains pending. See the December 23 cross-instance benchmark.
 
 ## Implemented transaction boundaries for Phases 4–6
 
@@ -720,8 +720,7 @@ requests and commit validated lines and outbox events together. Model
 output is constrained to supplied ball-specific phrasings. Ask recognizes
 supported questions, computes answers from a consistent PostgreSQL snapshot
 and only accepts a supplied verified answer. Unsupported questions receive
-a refusal. The API allows 30 questions per IP per minute. Proxied users
-may share one allowance. Redis coordinates the daily provider budget and
+a refusal. Ask requires a fan or admin session and defaults to 20 questions per UTC day per user. Redis coordinates the daily provider budget and
 429 cooldown. Per-process concurrency and timeouts bound in-flight work.
 
 Redis TIME and a Lua sorted-set operation admit five valid chat attempts
@@ -741,3 +740,25 @@ recovers recent auxiliary events from PostgreSQL after a disconnect.
 Subscribers validate envelopes, deduplicate auxiliary keys in a bounded
 set and retain the existing ball replay cursor and 400 ms tail check.
 Namespaces must be unique across environments. Redis stores no replay log.
+
+## AI control and innings lifecycles
+
+Redis stores the shared mode override, expiring per-user daily counters
+and active session deadlines. A Lua operation reserves time once per user.
+Concurrent tabs reuse the same deadline. Explicit stop refunds unused
+time. The worker only claims deliveries from the current shared activation
+window in on_demand mode. Every viewer can read already generated lines.
+The same PostgreSQL Ball row is leased once regardless of viewer count.
+Always-on scans all due rows, including backlog. Disabled mode leaves chat,
+Ask and summaries independent. UTC counters expire after two days.
+Persist Redis and synchronize system clocks. Account-wide limits may
+reset differently. API and worker share the same logical schema and keys.
+
+Every completed Innings row becomes a durable job in the delivery
+transaction. A worker leases its ID for 60 seconds, derives four verified
+facts from the frozen innings and accepts exactly three distinct model
+selections including the score. One transaction checks the lease, stores
+highlights and writes the unique summary event. Exhausted attempts yield
+a standard summary. Summary model selection is constrained, so wording
+variety is limited. Ask caches only verified phrasings keyed by the freshly
+computed fact and rechecks them against current choices before reuse.

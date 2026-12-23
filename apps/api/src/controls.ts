@@ -120,6 +120,9 @@ export function controls(e: Config, db: PrismaClient, r: Redis) {
                 model: e.GROQ_MODEL,
                 used,
                 left: Math.max(0, e.AI_DAILY_REQUESTS - used),
+                rpm: Number(
+                  await r.get(day + ":rpm:" + Math.floor(Date.now() / 60000)),
+                ),
                 usage: await r.hgetall(day + ":usage"),
               }
             : undefined,

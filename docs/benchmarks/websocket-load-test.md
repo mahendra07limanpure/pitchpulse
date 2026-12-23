@@ -90,3 +90,11 @@ Live latency from post-commit callback to client receipt on one machine
 averaged 69.30 ms, p95 371 ms, p99 and maximum 459 ms. Zero missing,
 duplicates, out-of-order or over one second. This short local test does
 not measure public WSS latency or sustained production availability.
+
+### Final single-hub regression · December 23
+
+npm run load used 55 clients, five reconnects, 50 balls and 1.1-second
+mock provider delay. All 2,750 expected deliveries arrived, including 20
+replays. Live average 62.33 ms, p95 94.30 ms, p99 153.20 ms and maximum
+153.81 ms. No client-visible duplicate, gap, late arrival or ordering error.
+Peak memory was not sampled. Final process RSS was 180,080,640 bytes.

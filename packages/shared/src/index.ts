@@ -109,7 +109,18 @@ const chatMessage = z.object({
   createdAt: z.iso.datetime(),
 });
 export type ChatMessage = z.infer<typeof chatMessage>;
+export const summarySchema = z.object({
+  type: z.literal("innings_summary"),
+  matchId: z.string(),
+  inningsId: z.string(),
+  innings: z.int(),
+  matchCycle: z.int(),
+  source: z.enum(["AI", "STANDARD"]),
+  highlights: z.array(z.string()).length(3),
+});
+export type Summary = z.infer<typeof summarySchema>;
 export const updateSchema = z.discriminatedUnion("type", [
+  summarySchema,
   z.object({
     type: z.literal("chat"),
     matchId: z.string(),

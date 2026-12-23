@@ -1,3 +1,4 @@
+import { summarize } from "./summary.js";
 import { eligibleSince } from "./controls.js";
 import { config } from "./config.js";
 import { storage } from "./storage.js";
@@ -14,20 +15,20 @@ for (const signal of ["SIGINT", "SIGTERM"])
   process.once(signal, () => {
     stopped = true;
   });
-if (!ai) log.warn("Commentary disabled. Configure Groq and request budget.");
-else
-  try {
-    await s.probe();
-    while (!stopped) {
-      try {
-        const since = await eligibleSince(env, s.redis);
-        if (!since || !(await processBatch(s.db, env, ai, since)))
-          await pause(1000);
-      } catch {
-        log.warn("Commentary storage unavailable");
-        await pause(3000);
-      }
+if (!ai) log.warn("Provider disabled. Standard summaries only.");
+try {
+  await s.probe();
+  while (!stopped) {
+    try {
+      await summarize(s.db, env.AI_ATTEMPTS, ai);
+      const since = ai ? await eligibleSince(env, s.redis) : null;
+      if (!ai || !since || !(await processBatch(s.db, env, ai, since)))
+        await pause(1000);
+    } catch {
+      log.warn("Commentary storage unavailable");
+      await pause(3000);
     }
-  } finally {
-    await s.close();
   }
+} finally {
+  await s.close();
+}

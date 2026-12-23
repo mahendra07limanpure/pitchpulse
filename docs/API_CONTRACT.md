@@ -307,6 +307,8 @@ Rules:
 
 POST /api/matches/:id/ask
 
+Bearer authentication required. Default limit is 20 questions per UTC day.
+
 Request:
 
     {
@@ -467,3 +469,19 @@ socket subprotocol. Only ball events advance the reconnect cursor.
   with message. GET /chat?limit=50 accepts 1–100, oldest first within
   the latest approved messages. Merge history, POST and chat events by
   message.id. Each message contains id, name, text and ISO createdAt.
+
+## AI controls and summaries
+
+- GET /api/matches/demo/access returns authenticated mode, available,
+  until (Unix milliseconds, zero when inactive) and remaining unreserved
+  milliseconds. Admin responses include aggregate usage. POST the same
+  path with {"action":"start"} or {"action":"stop"}. Duplicate start
+  reuses an active grant. Exhaustion or unavailable activation returns 429.
+- POST /api/matches/demo/mode requires ADMIN and a mode of on_demand,
+  always_on or disabled in the JSON body. Redis retains the override.
+  Authentication gates activation, not public generated lines.
+- GET /api/matches/:id/summaries returns the latest ten completed
+  summaries under summaries. Optional inningsId selects a historical
+  innings. Each innings_summary update carries matchId, inningsId,
+  innings, matchCycle, source (AI or STANDARD) and three highlights.
+  Merge by inningsId. Only ball events move the replay cursor.

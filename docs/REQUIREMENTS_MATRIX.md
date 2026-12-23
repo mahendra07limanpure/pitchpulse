@@ -34,12 +34,12 @@ checks such as health status 200 reflect PitchPulse conventions.
 | M4 GET /api/matches/:id/leaderboard and live rankings | Leaderboard, hub, web | Compare committed scores with REST and live client after settlement | Local tests, see evidence below |
 | M5 POST /api/matches/:id/chat {text}, persistent live match chat | Chat, hub | Send authenticated message, verify restart persistence and same-match delivery only | Local tests, see evidence below |
 | M5 Five messages per ten seconds | Redis limiter | Concurrent sixth request rejected, rolling boundary and expiry checks | Local tests, see evidence below |
-| M5 AI moderation blocks abuse with HTTP 422 | Moderation | Verify provider decision, 422 and no stored or broadcast abuse | Mock-provider tested, live pending |
-| M6 One AI line per ball from that ball alone, nonblocking | Worker, commentary feed | Delay provider, validate live timing, per-seq facts, missing and repeated items, exclude fallback from coverage | Mock-provider tested, live pending |
-| M6 POST /api/matches/:id/ask {question} returns {answer} | Ask, statistics | Check top scorer against stored fixtures, reject invented numbers and refuse unsupported questions | Mock-provider tested, live pending |
+| M5 AI moderation blocks abuse with HTTP 422 | Moderation | Verify provider decision, 422 and no stored or broadcast abuse | Local plus Groq smoke, production pending |
+| M6 One AI line per ball from that ball alone, nonblocking | Worker, commentary feed | Delay provider, validate live timing, per-seq facts, missing and repeated items, exclude fallback from coverage | Real batch tested, continuous unmet |
+| M6 POST /api/matches/:id/ask {question} returns {answer} | Ask, statistics | Check top scorer against stored fixtures, reject invented numbers and refuse unsupported questions | Local plus Groq smoke, production pending |
 | M7 Mobile scoreboard, feed, predictions, leaderboard, chat and Ask | Web | Playwright mobile journey using real API and sockets | Partial local browser coverage |
 | M7 Loading, empty and error states | Web | Delay, empty and fail requests and assert accessible feedback | Pending |
-| M7 Keyboard and screen-reader basics | Web | Test focus order, names, keyboard controls and live regions. Supplement with screen-reader review | Pending |
+| M7 Keyboard and screen-reader basics | Web | Test focus order, names, keyboard controls and live regions. Supplement with screen-reader review | Keyboard smoke passed, manual review pending |
 | Deployed working demo and mandatory contract | Deployment, contract suite | Run every route and WSS check against public URL, verify cadence and recovery | Pending |
 
 ## Engineering, walkthrough and optional scope
@@ -48,8 +48,8 @@ checks such as health status 200 reflect PitchPulse conventions.
 |---|---|---|---|
 | Engineering quality | CI, tests, docs, web | Run unit, integration, contract, accessibility and build checks. Review commits, instructions and UX manually | Pending |
 | Explain reconnect, AI grounding and first bottleneck at 100,000 fans | Submission | Collect replay traces, grounding fixtures and load profiles. Rehearse explanations and separate hypotheses from measurements | Pending |
-| G1 Two hubs via Redis Pub/Sub | Hub, Redis | Connect across instances, fail over, replay and check single simulator | Pending |
-| G2 AI innings summary | Worker | Verify three grounded highlights at innings end | Pending |
+| G1 Two hubs via Redis Pub/Sub | Hub, Redis | Connect across instances, fail over, replay and check single simulator | Verified locally Dec 23 |
+| G2 AI innings summary | Worker | Verify three grounded highlights at innings end | Local and real selection smoke |
 | Bonus wicket push | Notifications | Check one push per wicket, none for ordinary balls | Pending |
 | Bonus offline PWA scorecard | Web cache | Load offline after sync and verify last score and stale indicator | Pending |
 | Bonus voice Ask | Web speech input | Test transcript through grounded Ask and denied permissions | Pending |
@@ -148,3 +148,28 @@ and plain-text rendering. The duplicate payload was injected in-browser.
   and maximum 115.67 ms. No late, missing, duplicate or out-of-order client
   deliveries. The same test received leaderboard, commentary and chat
   updates with 1.1-second mock provider delay. Public WSS remains pending.
+
+### December 23 sprint verification
+
+- M1–M5 passed local regression. PostgreSQL and Redis were real. Production
+  Groq moderation accuracy needs representative human review.
+- M6 GPT OSS access, batch selection and storage, grounded choice and
+  moderation were sampled with real requests. Two sessions on the same
+  account share one allowance. A test seeded 50 Redis session entries,
+  then two workers contended for a single batch. Only one called the mock.
+  This does not simulate 50 authenticated HTTP activations. On-demand and
+  disabled modes do not meet continuous coverage. Reported 100 RPD is
+  insufficient for 11,520 calls/day at three per batch.
+- M7 three Playwright tests passed against production builds using local
+  services. Checked 320, 375, 390, 768 and 1200 px, keyboard expansion,
+  guest prompts, deduplication and reconnect. Manual assistive technology
+  and production checks remain open.
+- G1 passed the [two-process benchmark](benchmarks/websocket-load-test.md).
+  G2 mock tests verified completed-innings claims, three highlights, lease
+  recovery, duplicate suppression, outbox payload, fallback and history.
+  Real Groq chose three verified highlights separately. Live end-to-end
+  summary broadcast remains pending.
+- npm run verify passed 47 tests across six suites, Prisma validation
+  and generation, lint, formatting, types and builds. Production dependency
+  audit found zero vulnerabilities. Container execution, public deployment,
+  WSS and availability through January 31 are unverified.
