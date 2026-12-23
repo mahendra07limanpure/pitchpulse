@@ -69,6 +69,10 @@ const schema = z.object({
   PORT: z.coerce.number().int().min(1).max(65535),
   NODE_ENV: z.enum(["development", "production", "test"]),
   DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/, hostname: /.+/ }),
+  REDIS_CHANNEL: z
+    .string()
+    .regex(/^[\w:-]{1,80}$/)
+    .default("pitchpulse:v1"),
   REDIS_URL: z.url({ protocol: /^rediss?$/, hostname: /.+/ }),
   CORS_ORIGINS: z
     .string()

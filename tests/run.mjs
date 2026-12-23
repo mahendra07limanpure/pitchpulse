@@ -27,6 +27,8 @@ function run(script, ...args) {
 run("prisma/build/index.js", "migrate", "deploy");
 if (process.argv[2] === "target")
   run("vitest/vitest.mjs", "run", process.argv[3]);
+else if (process.argv[2] === "scale")
+  run("tsx/dist/cli.mjs", "tests/load/scale.mjs");
 else if (process.argv[2] === "load") run("../tests/load/ws.mjs");
 else if (["browser", "centre"].includes(process.argv[2]))
   run(

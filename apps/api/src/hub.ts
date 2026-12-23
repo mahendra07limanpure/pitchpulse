@@ -1,3 +1,6 @@
+import { bus } from "./bus.js";
+import type { Redis } from "ioredis";
+import { updateSchema } from "@pitchpulse/shared";
 import { WebSocketServer } from "ws";
 import type { Server } from "node:http";
 import type { PrismaClient } from "@prisma/client";
@@ -13,6 +16,7 @@ export function attachHub(
   db: PrismaClient,
   env: Config,
   log: Logger,
+  redis?: Redis,
 ) {
   const hub = new WebSocketServer({
     noServer: true,
@@ -72,34 +76,72 @@ export function attachHub(
     for (const peer of room) peer.accept(event.seq, wire);
     metrics.broadcasts++;
   };
-  const lane = dispatcher(db, matchId, publish, log, () => metrics.failures++);
+  const auxiliary: Publish = async (key, event, signal) => {
+    signal.throwIfAborted();
+    if (
+      stopped ||
+      event.type === "ball" ||
+      event.matchId !== matchId ||
+      !room.size
+    )
+      throw Error("Invalid update");
+    const wire = JSON.stringify({ ...event, eventId: key });
+    for (const peer of room)
+      if (peer.ws.protocol === "pitchpulse.v1") {
+        if (
+          peer.ws.bufferedAmount + Buffer.byteLength(wire) >
+          env.WS_BUFFER_BYTES
+        )
+          peer.ws.terminate();
+        else if (peer.ws.readyState === 1) peer.ws.send(wire);
+      }
+  };
+  const local: Publish = (key, event, signal) =>
+    event.type === "ball"
+      ? publish(key, event, signal)
+      : auxiliary(key, event, signal);
+  async function restore(since: Date) {
+    let cursor: string | undefined;
+    while (!stopped && room.size && transport) {
+      const rows = await db.outboxEvent.findMany({
+        where: { matchId, seq: null, publishedAt: { gte: since } },
+        orderBy: [{ publishedAt: "asc" }, { id: "asc" }],
+        take: 100,
+        ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
+      });
+      for (const row of rows)
+        await transport.receive(
+          row.eventKey,
+          updateSchema.parse(row.payload),
+          new AbortController().signal,
+        );
+      if (rows.length < 100) return;
+      cursor = rows.at(-1)!.id;
+    }
+  }
+  const transport = redis
+    ? bus(redis, env.REDIS_CHANNEL + ":" + matchId, local, log, (since) => {
+        void restore(since).catch(() =>
+          log.warn("Auxiliary recovery interrupted"),
+        );
+      })
+    : undefined;
+  const lane = dispatcher(
+    db,
+    matchId,
+    transport?.send ?? publish,
+    log,
+    () => metrics.failures++,
+  );
   const updates = dispatcher(
     db,
     matchId,
-    async (key, event, signal) => {
-      signal.throwIfAborted();
-      if (
-        stopped ||
-        event.type === "ball" ||
-        event.matchId !== matchId ||
-        !room.size
-      )
-        throw Error("Invalid update");
-      const wire = JSON.stringify({ ...event, eventId: key });
-      for (const peer of room)
-        if (peer.ws.protocol === "pitchpulse.v1") {
-          if (
-            peer.ws.bufferedAmount + Buffer.byteLength(wire) >
-            env.WS_BUFFER_BYTES
-          )
-            peer.ws.terminate();
-          else if (peer.ws.readyState === 1) peer.ws.send(wire);
-        }
-    },
+    transport?.send ?? auxiliary,
     log,
     () => metrics.failures++,
     true,
   );
+
   const heartbeat = setInterval(() => {
     for (const peer of room) peer.heartbeat();
   }, env.WS_HEARTBEAT_MS);
@@ -157,6 +199,7 @@ export function attachHub(
     publish,
     async stop() {
       stopped = true;
+      transport?.stop();
       clearInterval(heartbeat);
       clearTimeout(timer);
       for (const peer of room) peer.ws.terminate();

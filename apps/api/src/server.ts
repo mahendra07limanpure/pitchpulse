@@ -44,7 +44,7 @@ try {
   const result = await services.probe();
   if (result.postgres !== 1 || result.redis !== "PONG") throw Error();
   await initialize(services.db);
-  if (!closing) hub = attachHub(server, services.db, env, log);
+  if (!closing) hub = attachHub(server, services.db, env, log, services.redis);
   if (!closing)
     server.listen(env.PORT, () => {
       if (!closing && env.SIMULATOR_ENABLED === "true")

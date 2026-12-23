@@ -73,3 +73,20 @@ terminations or heartbeat losses occurred during this run.
 - Mobile Edge blocks networking across at least two deliveries, restores
   the socket, checks the missing sequence and confirms only the initial
   two REST requests were made.
+
+## December 23 · Redis scaling
+
+Run `npm run scale` with standalone local PostgreSQL and Redis. Two Node
+processes on ports 61146 and 61140 served 25 negotiated clients each,
+with independent schedulers at 1,100 ms. Redis connection interruption
+through a test-only TCP proxy lasted two deliveries. After recovery we
+verified chat again, restarted one process and reconnected one of its fans
+to the other process. Both groups received a leaderboard update, approved
+chat and commentary with mock AI. Minimum persisted gap was 1,053 ms
+(the scheduler permits 50 ms drift correction).
+
+17 deliveries × 50 clients yielded 850/850 (100%), including 56 replayed.
+Live latency from post-commit callback to client receipt on one machine
+averaged 69.30 ms, p95 371 ms, p99 and maximum 459 ms. Zero missing,
+duplicates, out-of-order or over one second. This short local test does
+not measure public WSS latency or sustained production availability.

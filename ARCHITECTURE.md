@@ -732,3 +732,12 @@ event commit together. Rejected text is discarded. Chat renders as plain
 text and merges by ID. Auxiliary events use stable eventId keys and a
 separate dispatch lane. Reconnection restores recent history and standings
 from REST without changing the contiguous ball cursor.
+
+## Multi-instance transport
+
+API processes publish leased outbox events to REDIS_CHANNEL plus match ID.
+Each uses a separate ioredis subscriber, resubscribes on readiness and
+recovers recent auxiliary events from PostgreSQL after a disconnect.
+Subscribers validate envelopes, deduplicate auxiliary keys in a bounded
+set and retain the existing ball replay cursor and 400 ms tail check.
+Namespaces must be unique across environments. Redis stores no replay log.

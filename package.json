@@ -27,6 +27,7 @@
     "db:migrate": "prisma migrate deploy",
     "admin": "tsx --env-file=.env apps/api/src/admin.ts",
     "worker": "tsx --env-file=.env apps/api/src/worker.ts",
+    "scale": "node --env-file=.env tests/run.mjs scale",
     "load": "node --env-file=.env tests/run.mjs load",
     "test:browser": "node --env-file=.env tests/run.mjs browser"
   },
